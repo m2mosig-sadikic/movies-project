@@ -12,12 +12,18 @@
   "main": "index.js",
   "scripts": {
     "start": "node index.js",
-    "test": "mocha"
+    "test": "mocha",
+    "test:integration": "mocha test/integration/**/*.js --timeout 10000",
+    "coverage": "c8 --reporter=lcov --reporter=text mocha",
+    "lint": "eslint src/ test/"
   },
   "dependencies": {
     "express": "^5.1.0"
   },
   "devDependencies": {
-    "mocha": "^11.7.4"
+    "mocha": "^11.7.4",
+    "c8": "^10.1.2",
+    "eslint": "^9.0.0",
+    "@eslint/js": "^9.0.0"
   }
 }
