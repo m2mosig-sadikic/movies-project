@@ -1,10 +1,13 @@
 {
-  "name": "project",
+  "name": "@ngs/team_03-movies-project",
   "version": "1.0.0",
   "description": "NGS project",
   "repository": {
     "type": "git",
-    "url": "git@gricad-gitlab.univ-grenoble-alpes.fr:ngs/project.git"
+    "url": "git@im2ag-gitlab.univ-grenoble-alpes.fr:ngs/2026-2027/team_03/movies-project.git"
+  },
+  "publishConfig": {
+    "registry": "https://im2ag-gitlab.univ-grenoble-alpes.fr/api/v4/projects/1821/packages/npm/"
   },
   "license": "ISC",
   "author": "",
