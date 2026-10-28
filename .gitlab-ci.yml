@@ -134,8 +134,8 @@ release:
   variables:
     NODE_ENV: production
   before_script:
-    - npm config set @ngs:registry https://im2ag-gitlab.univ-grenoble-alpes.fr/api/v4/packages/npm/
-    - npm config set //im2ag-gitlab.univ-grenoble-alpes.fr/api/v4/packages/npm/:_authToken $CI_JOB_TOKEN
+    - npm config set @ngs:registry https://im2ag-gitlab.univ-grenoble-alpes.fr/api/v4/projects/${CI_PROJECT_ID}/packages/npm/
+    - npm config set //im2ag-gitlab.univ-grenoble-alpes.fr/api/v4/projects/${CI_PROJECT_ID}/packages/npm/:_authToken ${CI_JOB_TOKEN}
   script:
     - BASE_VERSION=$(node -p "JSON.parse(require('fs').readFileSync('package.json','utf8')).version")
     - UNIQUE_VERSION="${BASE_VERSION}-${CI_PIPELINE_IID}"
