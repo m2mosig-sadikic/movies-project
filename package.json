@@ -7,7 +7,7 @@
     "url": "git@im2ag-gitlab.univ-grenoble-alpes.fr:ngs/2026-2027/team_03/movies-project.git"
   },
   "publishConfig": {
-    "registry": "https://im2ag-gitlab.univ-grenoble-alpes.fr/api/v4/projects/1821/packages/npm/"
+    "registry": "https://im2ag-gitlab.univ-grenoble-alpes.fr/api/v4/packages/npm/"
   },
   "license": "ISC",
   "author": "",
