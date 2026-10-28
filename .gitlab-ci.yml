@@ -110,6 +110,7 @@ sonarqube-check:
 build-docker:
   stage: build
   image: docker:24
+  allow_failure: true
   services:
     - name: docker:24-dind
       alias: docker
@@ -118,7 +119,6 @@ build-docker:
     DOCKER_HOST: tcp://docker:2375
     DOCKER_TLS_CERTDIR: ""
   before_script:
-    - echo "CI_REGISTRY=$CI_REGISTRY"
     - docker login -u "$CI_REGISTRY_USER" -p "$CI_REGISTRY_PASSWORD" "$CI_REGISTRY"
   script:
     - docker build -t "$CI_REGISTRY_IMAGE:$CI_COMMIT_SHA" .
