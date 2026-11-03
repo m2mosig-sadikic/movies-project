@@ -9,7 +9,7 @@ stages:
 # ── LINT (ESLint) ─────────────────────────────────────────────────────────────
 lint:
   stage: lint
-  image: node:20
+  image: node:22
   script:
     - npm ci
     - npm run lint
@@ -21,10 +21,10 @@ lint:
 # ── UNIT TESTS (Mocha) ────────────────────────────────────────────────────────
 unit-tests:
   stage: test
-  image: node:20
+  image: node:22
   script:
     - npm ci
-    - npm test
+    - npx mocha test/test.js
   only:
     - merge_requests
     - develop
@@ -33,42 +33,75 @@ unit-tests:
 # ── INTEGRATION TESTS (Mocha + PostgreSQL) ────────────────────────────────────
 integration-tests:
   stage: test
-  image: node:20
-  allow_failure: true
+  image: node:22
   services:
-    - postgres:15
+    - name: postgres:17-alpine
+      alias: postgres
   variables:
     POSTGRES_DB: testdb
     POSTGRES_USER: postgres
     POSTGRES_PASSWORD: postgres
     DATABASE_URL: "postgresql://postgres:postgres@postgres:5432/testdb"
+    JWT_SECRET: "ci-only-test-secret-not-for-production"
+    JWT_EXPIRES_IN: "86400"
     NODE_ENV: test
   script:
     - npm ci
-    - npm start &
+    - apt-get update && apt-get install -y --no-install-recommends postgresql-client
     - |
-      for i in {1..30}; do
-        if curl -s http://localhost:3000/health > /dev/null; then
-          echo "Server is up!"
+      for attempt in $(seq 1 30); do
+        if pg_isready -h postgres -p 5432 -U postgres -d testdb; then
           break
         fi
-        echo "Waiting for server... ($i/30)"
+
+        if [ "$attempt" -eq 30 ]; then
+          echo "PostgreSQL did not become ready in time."
+          exit 1
+        fi
+
         sleep 2
       done
-    - npm run test:integration
-  after_script:
-    - pkill -f "node index.js" || true
+    - psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f src/db/schema.sql
+    - printf 'DATABASE_URL=%s\nJWT_SECRET=%s\nJWT_EXPIRES_IN=%s\n' "$DATABASE_URL" "$JWT_SECRET" "$JWT_EXPIRES_IN" > .env
+    - npm test
   only:
     - merge_requests
     - develop
     - main
 
-# ── COVERAGE (c8 + Mocha) ─────────────────────────────────────────────────────
+# ── COVERAGE (c8 + Mocha) ────────────────────────────────────────────────────
 coverage-report:
   stage: coverage
-  image: node:20
+  image: node:22
+  services:
+    - name: postgres:17-alpine
+      alias: postgres
+  variables:
+    POSTGRES_DB: testdb
+    POSTGRES_USER: postgres
+    POSTGRES_PASSWORD: postgres
+    DATABASE_URL: "postgresql://postgres:postgres@postgres:5432/testdb"
+    JWT_SECRET: "ci-only-test-secret-not-for-production"
+    JWT_EXPIRES_IN: "86400"
+    NODE_ENV: test
   script:
     - npm ci
+    - apt-get update && apt-get install -y --no-install-recommends postgresql-client
+    - |
+      for attempt in $(seq 1 30); do
+        if pg_isready -h postgres -p 5432 -U postgres -d testdb; then
+          break
+        fi
+
+        if [ "$attempt" -eq 30 ]; then
+          echo "PostgreSQL did not become ready in time."
+          exit 1
+        fi
+
+        sleep 2
+      done
+    - psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f src/db/schema.sql
+    - printf 'DATABASE_URL=%s\nJWT_SECRET=%s\nJWT_EXPIRES_IN=%s\n' "$DATABASE_URL" "$JWT_SECRET" "$JWT_EXPIRES_IN" > .env
     - npm run coverage
   coverage: '/Lines\s*:\s*(\d+\.?\d*)%/'
   artifacts:
@@ -106,7 +139,7 @@ sonarqube-check:
     - if: $CI_COMMIT_BRANCH == 'develop'
     - if: $CI_COMMIT_BRANCH == 'main'
 
-# ── BUILD DOCKER → GitLab Registry ───────────────────────────────────────────
+# ── BUILD DOCKER → GitLab Registry ─────────────────────────────────────────
 build-docker:
   stage: build
   image: docker:24
@@ -131,7 +164,7 @@ build-docker:
 # ── RELEASE (npm publish → GitLab registry) ───────────────────────────────────
 release:
   stage: release
-  image: node:20
+  image: node:22
   variables:
     NODE_ENV: production
   before_script:
