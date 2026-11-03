@@ -1,8 +1,8 @@
 import assert from 'node:assert/strict';
 import request from 'supertest';
 import { after, describe, it } from 'mocha';
-import { createApp } from '../src/server.js';
-import { pool } from '../src/db/pool.js';
+import { createApp } from '../../src/server.js';
+import { pool } from '../../src/db/pool.js';
 
 const app = createApp();
 const testEmails = new Set();

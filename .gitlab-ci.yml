@@ -24,7 +24,7 @@ unit-tests:
   image: node:22
   script:
     - npm ci
-    - npx mocha test/test.js
+    - npm test
   only:
     - merge_requests
     - develop
@@ -62,8 +62,7 @@ integration-tests:
         sleep 2
       done
     - psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f src/db/schema.sql
-    - printf 'DATABASE_URL=%s\nJWT_SECRET=%s\nJWT_EXPIRES_IN=%s\n' "$DATABASE_URL" "$JWT_SECRET" "$JWT_EXPIRES_IN" > .env
-    - npm test
+    - npm run test:integration
   only:
     - merge_requests
     - develop
@@ -101,7 +100,6 @@ coverage-report:
         sleep 2
       done
     - psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f src/db/schema.sql
-    - printf 'DATABASE_URL=%s\nJWT_SECRET=%s\nJWT_EXPIRES_IN=%s\n' "$DATABASE_URL" "$JWT_SECRET" "$JWT_EXPIRES_IN" > .env
     - npm run coverage
   coverage: '/Lines\s*:\s*(\d+\.?\d*)%/'
   artifacts:

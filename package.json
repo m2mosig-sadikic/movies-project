@@ -14,10 +14,10 @@
   "type": "module",
   "main": "index.js",
   "scripts": {
-    "start": "node --env-file=.env index.js",
-    "test": "node --env-file=.env ./node_modules/mocha/bin/mocha.js",
-    "test:integration": "mocha test/integration/**/*.js --timeout 10000",
-    "coverage": "c8 --reporter=lcov --reporter=text mocha",
+    "start": "node --env-file-if-exists=.env index.js",
+    "test": "node --env-file-if-exists=.env ./node_modules/mocha/bin/mocha.js",
+    "test:integration": "node --env-file-if-exists=.env ./node_modules/mocha/bin/mocha.js --no-config \"test/integration/**/*.test.js\" --timeout 10000",
+    "coverage": "node --env-file-if-exists=.env ./node_modules/c8/bin/c8.js --reporter=lcov --reporter=text ./node_modules/mocha/bin/mocha.js --no-config \"test/**/*.test.js\" --timeout 10000",
     "lint": "eslint src/ test/"
   },
   "dependencies": {
