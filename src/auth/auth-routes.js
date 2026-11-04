@@ -2,6 +2,7 @@ import { Router } from 'express';
 import { createUser, findUserCredentialsByLogin } from '../users/user-repository.js';
 import { hashPassword, verifyPassword } from './password.js';
 import { createAccessToken } from './token.js';
+import { isValidEmail } from '../validation.js';
 
 const router = Router();
 
@@ -30,8 +31,7 @@ router.post('/register', async (req, res, next) => {
     typeof username !== 'string' ||
     username.length < 3 ||
     username.length > 30 ||
-    typeof email !== 'string' ||
-    !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email) ||
+    !isValidEmail(email) ||
     typeof password !== 'string' ||
     password.length < 8 ||
     password.length > 72

@@ -8,6 +8,7 @@ import {
 } from './user-repository.js';
 import { authenticate } from '../auth/authenticate.js';
 import { hashPassword, verifyPassword } from '../auth/password.js';
+import { isValidEmail } from '../validation.js';
 
 const router = Router();
 
@@ -32,14 +33,14 @@ router.get('/me', authenticate, async (req, res, next) => {
 
 router.patch('/me', authenticate, async (req, res, next) => {
   const body = req.body;
-  const allowedFields = ['username', 'email', 'password', 'currentPassword'];
+  const allowedFields = new Set(['username', 'email', 'password', 'currentPassword']);
 
   if (
     !body ||
     typeof body !== 'object' ||
     Array.isArray(body) ||
     Object.keys(body).length === 0 ||
-    Object.keys(body).some((key) => !allowedFields.includes(key))
+    Object.keys(body).some((key) => !allowedFields.has(key))
   ) {
     return res.status(400).json({
       error: {
@@ -54,8 +55,7 @@ router.patch('/me', authenticate, async (req, res, next) => {
   if (
     (username !== undefined &&
       (typeof username !== 'string' || username.length < 3 || username.length > 30)) ||
-    (email !== undefined &&
-      (typeof email !== 'string' || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email))) ||
+    (email !== undefined && !isValidEmail(email)) ||
     (password !== undefined &&
       (typeof password !== 'string' || password.length < 8 || password.length > 72)) ||
     (currentPassword !== undefined && typeof currentPassword !== 'string') ||
