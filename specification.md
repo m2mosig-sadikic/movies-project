@@ -3,13 +3,16 @@
 ## 1. Introduction
 
 ### 1.1 Purpose
+
 FilmLog is a REST API, inspired by Letterboxd, for keeping track of watched movies and reviewing them. Users can browse the movie catalog, give ratings, write reviews and group movies into lists.
 
 ### 1.2 Scope
+
 In scope: a backend REST API (Node.js), together with its OpenAPI specification, a movie catalog pre-loaded by a seed script, authentication, a test suite, a Docker image and a CI/CD pipeline.
 Out of scope: any kind of frontend, social login (Google/Apple), following other users, activity feeds, likes and comments (see section 9).
 
 ### 1.3 Definitions
+
 - **Visitor**: a client that carries no token.
 - **User**: a client that is registered and logged in.
 - **Admin**: a user holding elevated rights, responsible for managing the catalog.
@@ -17,60 +20,65 @@ Out of scope: any kind of frontend, social login (Google/Apple), following other
 
 ## 2. Actors
 
-| Actor | Authentication | Key capabilities |
-|---|---|---|
-| Visitor | no token | Search and browse movies, read reviews and public lists, register, log in |
-| User | JWT, role `user` | All visitor capabilities, plus manage their own profile, reviews and lists, and read their own private lists |
-| Admin | JWT, role `admin` | All user capabilities, plus create, update and delete movies, and remove any review or list |
+| Actor   | Authentication    | Key capabilities                                                                                             |
+| ------- | ----------------- | ------------------------------------------------------------------------------------------------------------ |
+| Visitor | no token          | Search and browse movies, read reviews and public lists, register, log in                                    |
+| User    | JWT, role `user`  | All visitor capabilities, plus manage their own profile, reviews and lists, and read their own private lists |
+| Admin   | JWT, role `admin` | All user capabilities, plus create, update and delete movies, and remove any review or list                  |
 
 ## 3. Concepts (data model)
 
 ### 3.1 User
-| Field | Type | Details |
-|---|---|---|
-| id | integer | auto-generated |
-| username | string | unique, between 3 and 30 characters |
-| email | string | unique, valid email format |
-| passwordHash | string | bcrypt hash, never exposed by the API |
-| role | enum | `user` (default) or `admin` |
-| createdAt | datetime | |
+
+| Field        | Type     | Details                               |
+| ------------ | -------- | ------------------------------------- |
+| id           | integer  | auto-generated                        |
+| username     | string   | unique, between 3 and 30 characters   |
+| email        | string   | unique, valid email format            |
+| passwordHash | string   | bcrypt hash, never exposed by the API |
+| role         | enum     | `user` (default) or `admin`           |
+| createdAt    | datetime |                                       |
 
 ### 3.2 Movie
-| Field | Type | Details |
-|---|---|---|
-| id | integer | auto-generated |
-| title | string | mandatory |
-| year | integer | year of release |
-| genres | string[] | e.g. `["Crime", "Drama"]` |
-| director | string | |
-| synopsis | string | |
-| runtimeMinutes | integer | optional |
-| averageRating | number | calculated from reviews, null when no review exists |
-| reviewCount | integer | calculated |
+
+| Field          | Type     | Details                                             |
+| -------------- | -------- | --------------------------------------------------- |
+| id             | integer  | auto-generated                                      |
+| title          | string   | mandatory                                           |
+| year           | integer  | year of release                                     |
+| genres         | string[] | e.g. `["Crime", "Drama"]`                           |
+| director       | string   |                                                     |
+| synopsis       | string   |                                                     |
+| runtimeMinutes | integer  | optional                                            |
+| averageRating  | number   | calculated from reviews, null when no review exists |
+| reviewCount    | integer  | calculated                                          |
 
 ### 3.3 Review
-| Field | Type | Details |
-|---|---|---|
-| id | integer | auto-generated |
-| userId | integer | the review's author |
-| movieId | integer | the movie being reviewed |
-| rating | number | 0.5 to 5 in 0.5 steps, mandatory |
-| text | string | optional, up to 5000 characters |
-| watchedOn | date | optional |
-| createdAt, updatedAt | datetime | |
+
+| Field                | Type     | Details                          |
+| -------------------- | -------- | -------------------------------- |
+| id                   | integer  | auto-generated                   |
+| userId               | integer  | the review's author              |
+| movieId              | integer  | the movie being reviewed         |
+| rating               | number   | 0.5 to 5 in 0.5 steps, mandatory |
+| text                 | string   | optional, up to 5000 characters  |
+| watchedOn            | date     | optional                         |
+| createdAt, updatedAt | datetime |                                  |
 
 ### 3.4 List
-| Field | Type | Details |
-|---|---|---|
-| id | integer | auto-generated |
-| ownerId | integer | |
-| name | string | mandatory, up to 100 characters |
-| description | string | optional |
-| isPublic | boolean | default `false` |
-| movies | Movie[] | in insertion order |
-| createdAt, updatedAt | datetime | |
+
+| Field                | Type     | Details                         |
+| -------------------- | -------- | ------------------------------- |
+| id                   | integer  | auto-generated                  |
+| ownerId              | integer  |                                 |
+| name                 | string   | mandatory, up to 100 characters |
+| description          | string   | optional                        |
+| isPublic             | boolean  | default `false`                 |
+| movies               | Movie[]  | in insertion order              |
+| createdAt, updatedAt | datetime |                                 |
 
 ### 3.5 Relations
+
 - A user writes many reviews and owns many lists.
 - A movie collects many reviews.
 - A list holds many movies, and a single movie may appear in many lists (many-to-many).
@@ -134,12 +142,14 @@ classDiagram
 ## 4. Functional requirements
 
 ### 4.1 Authentication
+
 - **FR-1** A visitor can create an account with a username, an email address and a password.
 - **FR-2** A registered user can log in using email/username and a password, and gets back a JWT along with its type and its lifetime, given in seconds.
 - **FR-3** A logged-in user can view, change and delete their own account.
 - **FR-4** Anyone can consult a user's public profile (nothing more than username and creation date).
 
 ### 4.2 Movies
+
 - **FR-5** Anyone can page through the list of movies.
 - **FR-6** Anyone can look for movies by title (`q`) and narrow the results by `genre`, `year` and minimum average rating (`minRating`).
 - **FR-7** Anyone can order movies by `title`, `year` or `averageRating`, either ascending or descending.
@@ -147,6 +157,7 @@ classDiagram
 - **FR-9** An admin can add new movies, fully update existing ones and delete any of them. Deleting a movie also removes its reviews and takes it out of every list.
 
 ### 4.3 Reviews
+
 - **FR-10** Anyone can browse the reviews of a movie (paginated, newest first).
 - **FR-11** A user can write a review for a movie (rating is mandatory, text and watched date may be left out).
 - **FR-12** A user can change or remove their own review.
@@ -154,6 +165,7 @@ classDiagram
 - **FR-14** An admin can remove any review.
 
 ### 4.4 Lists
+
 - **FR-15** A user can set up a list (name, description, visibility).
 - **FR-16** A user can change or remove their own lists.
 - **FR-17** A user can put a movie into, and take a movie out of, their own list.
@@ -163,6 +175,7 @@ classDiagram
 - **FR-21** An admin can remove any list.
 
 ### 4.5 Operations
+
 - **FR-22** `GET /health` exposes the status of the service without requiring authentication.
 
 ## 5. Business rules
@@ -179,23 +192,27 @@ classDiagram
 ## 6. Non-functional requirements
 
 ### 6.1 Security
+
 - **NFR-1 Authentication**: JWT signed with HS256 and sent as `Authorization: Bearer <token>`. The token expires (after 24 hours by default), and the expiry can be configured through an environment variable. The signing secret is read from the `JWT_SECRET` environment variable and never gets committed.
 - **NFR-2 Password storage**: passwords are hashed with bcrypt, and the hashes never show up in responses.
 - **NFR-3 Authorization**: role checks (`visitor`, `user`, `admin`) and ownership checks are imposed server-side on each protected route.
 - **NFR-4 Input validation**: request bodies, path parameters and query parameters are all validated, and invalid input yields `400`. Any field the API does not define is rejected.
 - **NFR-5 Rate limiting**: every route is rate-limited per IP address. Crossing a limit results in `429`, and the limits themselves are configurable through environment variables.
-  | Routes | Time window | Request limit |
-  |---|---|---|
-  | Authentication routes (`/auth/*`) | 15 minutes | 10 |
-  | All remaining routes | 15 minutes | 300 |
+
+  | Routes                            | Time window | Request limit |
+  | --------------------------------- | ----------- | ------------- |
+  | Authentication routes (`/auth/*`) | 15 minutes  | 10            |
+  | All remaining routes              | 15 minutes  | 300           |
 
 - **NFR-6 Headers**: security headers are applied with `helmet`.
 - **NFR-7 Admin accounts**: the public API provides no way to create admins. The seed script creates the first one.
 
 ### 6.2 Database
+
 - **NFR-8 Indexes**: the database puts indexes on every column that serves search, filtering or joins, and adds a unique index on `reviews(userId, movieId)`.
 
 ### 6.3 API design
+
 - **NFR-9 Style**: REST over JSON, resources named with plural nouns, and the standard HTTP verbs and status codes.
 - **NFR-10 Pagination**: the query parameters `page` (default 1) and `limit` (default 20, maximum 100). Paginated responses take the shape `{ "data": [...], "page": 1, "limit": 20, "total": 134 }`.
 - **NFR-11 Error format**: every error responds with `{ "error": { "code": "REVIEW_ALREADY_EXISTS", "message": "..." } }` and the applicable HTTP status. Unexpected failures produce `500` with the code `INTERNAL_ERROR`.
@@ -203,12 +220,14 @@ classDiagram
 - **NFR-13 Consistency**: the server provides the routes declared in `openapi/openapi.yaml`, and known gaps are tracked in `docs/TECHNICAL_DEBT.md`.
 
 ### 6.4 Quality and maintainability
+
 - **NFR-14 Testing**: unit and integration tests relying on Mocha and Supertest, with c8 measuring code coverage. The pipeline produces the code coverage reports.
 - **NFR-15 Mutation testing**: Stryker is used to carry out the mutation testing.
 - **NFR-16 Static analysis**: ESLint runs on each merge request, and SonarQube analysis reports are produced by the pipeline.
 - **NFR-17 Conventions**: commit messages follow Conventional Commits, branching follows Gitflow (`main`, `develop`, `feature/*`), and versioning is semantic, tagged in Git.
 
 ### 6.5 Deployment and operations
+
 - **NFR-18 Packaging**: a Docker image pushed to the GitLab container registry, plus the application packaged as a Node.js package.
 - **NFR-19 Configuration**: all configuration happens through environment variables (`PORT`, `DATABASE_URL`, `JWT_SECRET`).
 - **NFR-20 Local setup**: `docker compose up` brings up the API and PostgreSQL, with sample data already loaded.
@@ -216,48 +235,48 @@ classDiagram
 
 ## 7. Technology choices
 
-| Concern | Choice | Rationale |
-|---|---|---|
-| Runtime | Node.js 22 | required by the course |
-| Framework | Express | straightforward, widely known, and offers full control |
-| Database | PostgreSQL | relational data, and simple to run in Docker and CI |
-| Auth | JWT + bcrypt | stateless, and simple to document and test |
-| Tests | Mocha, Supertest, c8, Stryker | tests, coverage and mutation analysis |
-| Quality | ESLint, SonarQube | required by the course |
-| CI/CD | GitLab CI | required by the course |
+| Concern   | Choice                        | Rationale                                              |
+| --------- | ----------------------------- | ------------------------------------------------------ |
+| Runtime   | Node.js 22                    | required by the course                                 |
+| Framework | Express                       | straightforward, widely known, and offers full control |
+| Database  | PostgreSQL                    | relational data, and simple to run in Docker and CI    |
+| Auth      | JWT + bcrypt                  | stateless, and simple to document and test             |
+| Tests     | Mocha, Supertest, c8, Stryker | tests, coverage and mutation analysis                  |
+| Quality   | ESLint, SonarQube             | required by the course                                 |
+| CI/CD     | GitLab CI                     | required by the course                                 |
 
 ## 8. API overview
 
 Every route sits under `/api/v1` apart from `/health`.
 
-| Method | Path | Access | Description | Success | Error cases |
-|---|---|---|---|---|---|
-| GET | /health | public | status of the service | 200 | - |
-| POST | /auth/register | public | register a new account | 201 | 400, 409 username or email already in use |
-| POST | /auth/login | public | obtain a JWT | 200 | 400, 401 invalid credentials |
-| GET | /users/me | user | the caller's profile | 200 | 401 |
-| PATCH | /users/me | user | modify the caller's profile | 200 | 400, 401, 409 username or email already in use |
-| DELETE | /users/me | user | remove the caller's account | 204 | 400 password not provided, 401 incorrect password |
-| GET | /users/{id} | public | a user's public profile | 200 | 404 |
-| GET | /users/{id}/reviews | public | reviews written by a user | 200 | 404 |
-| GET | /users/{id}/lists | public | a user's public lists | 200 | 404 |
-| GET | /movies | public | browse, search, filter, sort | 200 | 400 invalid parameters |
-| POST | /movies | admin | add a new movie | 201 | 400, 401, 403 |
-| GET | /movies/{id} | public | a single movie | 200 | 404 |
-| PUT | /movies/{id} | admin | modify a movie | 200 | 400, 401, 403, 404 |
-| DELETE | /movies/{id} | admin | remove a movie | 204 | 401, 403, 404 |
-| GET | /movies/{id}/reviews | public | a movie's reviews | 200 | 404 |
-| POST | /movies/{id}/reviews | user | create a review | 201 | 400, 401, 404, 409 review already exists |
-| GET | /reviews/{id} | public | a single review | 200 | 404 |
-| PATCH | /reviews/{id} | owner | modify a review | 200 | 400, 401, 403, 404 |
-| DELETE | /reviews/{id} | owner or admin | remove a review | 204 | 401, 403, 404 |
-| GET | /lists | public | explore public lists | 200 | 400 invalid parameters |
-| POST | /lists | user | set up a list | 201 | 400, 401 |
-| GET | /lists/{id} | public or owner | a single list together with its movies | 200 | 404 |
-| PATCH | /lists/{id} | owner | modify a list | 200 | 401, 403, 404 |
-| DELETE | /lists/{id} | owner or admin | remove a list | 204 | 401, 403, 404 |
-| PUT | /lists/{id}/movies/{movieId} | owner | put a movie into a list | 201 | 401, 403, 404, 409 movie already on the list |
-| DELETE | /lists/{id}/movies/{movieId} | owner | take a movie out of a list | 204 | 401, 403, 404 |
+| Method | Path                         | Access          | Description                            | Success | Error cases                                       |
+| ------ | ---------------------------- | --------------- | -------------------------------------- | ------- | ------------------------------------------------- |
+| GET    | /health                      | public          | status of the service                  | 200     | -                                                 |
+| POST   | /auth/register               | public          | register a new account                 | 201     | 400, 409 username or email already in use         |
+| POST   | /auth/login                  | public          | obtain a JWT                           | 200     | 400, 401 invalid credentials                      |
+| GET    | /users/me                    | user            | the caller's profile                   | 200     | 401                                               |
+| PATCH  | /users/me                    | user            | modify the caller's profile            | 200     | 400, 401, 409 username or email already in use    |
+| DELETE | /users/me                    | user            | remove the caller's account            | 204     | 400 password not provided, 401 incorrect password |
+| GET    | /users/{id}                  | public          | a user's public profile                | 200     | 404                                               |
+| GET    | /users/{id}/reviews          | public          | reviews written by a user              | 200     | 404                                               |
+| GET    | /users/{id}/lists            | public          | a user's public lists                  | 200     | 404                                               |
+| GET    | /movies                      | public          | browse, search, filter, sort           | 200     | 400 invalid parameters                            |
+| POST   | /movies                      | admin           | add a new movie                        | 201     | 400, 401, 403                                     |
+| GET    | /movies/{id}                 | public          | a single movie                         | 200     | 404                                               |
+| PUT    | /movies/{id}                 | admin           | modify a movie                         | 200     | 400, 401, 403, 404                                |
+| DELETE | /movies/{id}                 | admin           | remove a movie                         | 204     | 401, 403, 404                                     |
+| GET    | /movies/{id}/reviews         | public          | a movie's reviews                      | 200     | 404                                               |
+| POST   | /movies/{id}/reviews         | user            | create a review                        | 201     | 400, 401, 404, 409 review already exists          |
+| GET    | /reviews/{id}                | public          | a single review                        | 200     | 404                                               |
+| PATCH  | /reviews/{id}                | owner           | modify a review                        | 200     | 400, 401, 403, 404                                |
+| DELETE | /reviews/{id}                | owner or admin  | remove a review                        | 204     | 401, 403, 404                                     |
+| GET    | /lists                       | public          | explore public lists                   | 200     | 400 invalid parameters                            |
+| POST   | /lists                       | user            | set up a list                          | 201     | 400, 401                                          |
+| GET    | /lists/{id}                  | public or owner | a single list together with its movies | 200     | 404                                               |
+| PATCH  | /lists/{id}                  | owner           | modify a list                          | 200     | 401, 403, 404                                     |
+| DELETE | /lists/{id}                  | owner or admin  | remove a list                          | 204     | 401, 403, 404                                     |
+| PUT    | /lists/{id}/movies/{movieId} | owner           | put a movie into a list                | 201     | 401, 403, 404, 409 movie already on the list      |
+| DELETE | /lists/{id}/movies/{movieId} | owner           | take a movie out of a list             | 204     | 401, 403, 404                                     |
 
 ## 9. Future extensions
 
