@@ -12,37 +12,23 @@ import {
 
 const router = Router();
 
+/** @type {Set<string>} */
+const ALLOWED_MOVIE_FIELDS = new Set([
+  'title',
+  'year',
+  'genres',
+  'director',
+  'synopsis',
+  'runtimeMinutes',
+]);
+
 /**
- * Validates a movie input body against the spec (FR-9, NFR-4).
- * Returns an error message string if invalid, null if valid.
+ * Validates individual movie field values.
  *
  * @param {object} body
- * @param {string[]} requiredFields - fields that must be present
  * @returns {string|null}
  */
-function validateMovieBody(body, requiredFields) {
-  const allowed = [
-    'title',
-    'year',
-    'genres',
-    'director',
-    'synopsis',
-    'runtimeMinutes',
-  ];
-
-  if (
-    !body ||
-    typeof body !== 'object' ||
-    Array.isArray(body) ||
-    Object.keys(body).some((key) => !allowed.includes(key))
-  ) {
-    return 'The request body is invalid.';
-  }
-
-  for (const field of requiredFields) {
-    if (body[field] === undefined) return `${field} is missing.`;
-  }
-
+function validateMovieFieldValues(body) {
   if (
     body.title !== undefined &&
     (typeof body.title !== 'string' || body.title.length === 0)
@@ -91,6 +77,31 @@ function validateMovieBody(body, requiredFields) {
 }
 
 /**
+ * Validates a movie input body against the spec (FR-9, NFR-4).
+ * Returns an error message string if invalid, null if valid.
+ *
+ * @param {object} body
+ * @param {string[]} requiredFields - fields that must be present
+ * @returns {string|null}
+ */
+function validateMovieBody(body, requiredFields) {
+  if (
+    !body ||
+    typeof body !== 'object' ||
+    Array.isArray(body) ||
+    Object.keys(body).some((key) => !ALLOWED_MOVIE_FIELDS.has(key))
+  ) {
+    return 'The request body is invalid.';
+  }
+
+  for (const field of requiredFields) {
+    if (body[field] === undefined) return `${field} is missing.`;
+  }
+
+  return validateMovieFieldValues(body);
+}
+
+/**
  * Checks that the caller has the admin role.
  * Sends 403 if not. Must be used after authenticate.
  */
@@ -126,7 +137,7 @@ router.get('/', async (req, res, next) => {
   if (
     (year !== undefined && (!Number.isInteger(year) || year < 1)) ||
     (minRating !== undefined &&
-      (isNaN(minRating) || minRating < 0.5 || minRating > 5)) ||
+      (Number.isNaN(minRating) || minRating < 0.5 || minRating > 5)) ||
     (sort !== undefined && !validSorts.includes(sort)) ||
     (order !== undefined && !validOrders.includes(order)) ||
     !Number.isInteger(page) ||
@@ -352,6 +363,9 @@ router.get('/:id/reviews', async (req, res, next) => {
   }
 });
 
+/** @type {Set<string>} */
+const ALLOWED_REVIEW_FIELDS = new Set(['rating', 'text', 'watchedOn']);
+
 /**
  * POST /api/v1/movies/:id/reviews
  * Post a review for a movie (FR-11, BR-1).
@@ -370,13 +384,12 @@ router.post('/:id/reviews', authenticate, async (req, res, next) => {
   }
 
   const body = req.body;
-  const allowed = ['rating', 'text', 'watchedOn'];
 
   if (
     !body ||
     typeof body !== 'object' ||
     Array.isArray(body) ||
-    Object.keys(body).some((key) => !allowed.includes(key))
+    Object.keys(body).some((key) => !ALLOWED_REVIEW_FIELDS.has(key))
   ) {
     return res.status(400).json({
       error: {
