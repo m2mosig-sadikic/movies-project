@@ -23,6 +23,9 @@ lint:
 unit-tests:
   stage: test
   image: node:22
+  variables:
+    DATABASE_URL: "postgresql://dummy:dummy@localhost/dummy"
+    NODE_ENV: test
   script:
     - npm ci
     - npm test
