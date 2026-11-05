@@ -1,4 +1,4 @@
 module.exports = {
-  spec: 'test/**/*.js',
+  spec: 'test/unit/**/*.js',
   timeout: 5000,
 };
