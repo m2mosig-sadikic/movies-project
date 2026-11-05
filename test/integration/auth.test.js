@@ -22,7 +22,7 @@ async function registerTestUser() {
   const credentials = {
     username: `u${suffix}`,
     email: `test${suffix}@example.test`,
-    password: 'test-password-123'
+    password: 'test-password-123',
   };
 
   testEmails.add(credentials.email);
@@ -70,34 +70,34 @@ describe('POST /api/v1/auth/register', () => {
       {
         username: 'ab',
         email: 'person@example.test',
-        password: 'test-password-123'
+        password: 'test-password-123',
       },
       {
         username: 'a'.repeat(31),
         email: 'person@example.test',
-        password: 'test-password-123'
+        password: 'test-password-123',
       },
       {
         username: 'validname',
         email: 'not-an-email',
-        password: 'test-password-123'
+        password: 'test-password-123',
       },
       {
         username: 'validname',
         email: 'person@example.test',
-        password: 'short'
+        password: 'short',
       },
       {
         username: 'validname',
         email: 'person@example.test',
-        password: 'p'.repeat(73)
+        password: 'p'.repeat(73),
       },
       {
         username: 'validname',
         email: 'person@example.test',
         password: 'test-password-123',
-        unexpected: true
-      }
+        unexpected: true,
+      },
     ];
 
     for (const body of invalidBodies) {
@@ -115,13 +115,11 @@ describe('POST /api/v1/auth/register', () => {
     const duplicateEmail = `duplicate${suffix}@example.test`;
     testEmails.add(duplicateEmail);
 
-    const response = await request(app)
-      .post('/api/v1/auth/register')
-      .send({
-        username: existing.username,
-        email: duplicateEmail,
-        password: 'test-password-123'
-      });
+    const response = await request(app).post('/api/v1/auth/register').send({
+      username: existing.username,
+      email: duplicateEmail,
+      password: 'test-password-123',
+    });
 
     assertError(response, 409, 'USERNAME_OR_EMAIL_TAKEN');
   });
@@ -134,7 +132,7 @@ describe('POST /api/v1/auth/register', () => {
       .send({
         username: `u${uniqueSuffix()}`,
         email: existing.email,
-        password: 'test-password-123'
+        password: 'test-password-123',
       });
 
     assertError(response, 409, 'USERNAME_OR_EMAIL_TAKEN');
@@ -184,14 +182,12 @@ describe('POST /api/v1/auth/login', () => {
       {
         login: 'person@example.test',
         password: 'test-password-123',
-        unexpected: true
-      }
+        unexpected: true,
+      },
     ];
 
     for (const body of invalidBodies) {
-      const response = await request(app)
-        .post('/api/v1/auth/login')
-        .send(body);
+      const response = await request(app).post('/api/v1/auth/login').send(body);
 
       assertError(response, 400, 'VALIDATION_ERROR');
     }
@@ -270,7 +266,7 @@ describe('PATCH /api/v1/users/me', () => {
       { unexpected: true },
       { username: 'ab' },
       { email: 'not-an-email' },
-      { password: 'short' }
+      { password: 'short' },
     ];
 
     for (const body of invalidBodies) {
@@ -304,7 +300,7 @@ describe('PATCH /api/v1/users/me', () => {
       .set('Authorization', `Bearer ${auth.body.token}`)
       .send({
         password: 'a-new-password-123',
-        currentPassword: 'wrong-password'
+        currentPassword: 'wrong-password',
       });
 
     assertError(response, 401, 'WRONG_PASSWORD');
@@ -369,7 +365,11 @@ describe('DELETE /api/v1/users/me', () => {
   it('rejects a missing or malformed password confirmation', async () => {
     const user = await registerTestUser();
     const auth = await login(user.email, user.password);
-    const invalidBodies = [{}, { password: '' }, { password: user.password, extra: true }];
+    const invalidBodies = [
+      {},
+      { password: '' },
+      { password: user.password, extra: true },
+    ];
 
     for (const body of invalidBodies) {
       const response = await request(app)
@@ -417,11 +417,13 @@ describe('GET /api/v1/users/{id}', () => {
   it('returns only the public profile fields', async () => {
     const user = await registerTestUser();
 
-    const response = await request(app)
-      .get(`/api/v1/users/${user.user.id}`);
+    const response = await request(app).get(`/api/v1/users/${user.user.id}`);
 
     assert.equal(response.status, 200);
-    assert.deepEqual(Object.keys(response.body).sort(), ['createdAt', 'username']);
+    assert.deepEqual(Object.keys(response.body).sort(), [
+      'createdAt',
+      'username',
+    ]);
     assert.equal(response.body.username, user.username);
     assert.equal(typeof response.body.createdAt, 'string');
   });
@@ -442,10 +444,9 @@ describe('GET /api/v1/users/{id}', () => {
 
 after(async () => {
   if (testEmails.size > 0) {
-    await pool.query(
-      'DELETE FROM users WHERE email = ANY($1::text[])',
-      [[...testEmails]]
-    );
+    await pool.query('DELETE FROM users WHERE email = ANY($1::text[])', [
+      [...testEmails],
+    ]);
   }
 
   await pool.end();

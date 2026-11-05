@@ -85,15 +85,17 @@ export async function findMovies({
     conditions.push(`m.year = $${params.length}`);
   }
 
-  const where = conditions.length > 0 ? `WHERE ${conditions.join(' AND ')}` : '';
+  const where =
+    conditions.length > 0 ? `WHERE ${conditions.join(' AND ')}` : '';
 
   // minRating filter is applied in HAVING because averageRating is aggregated (FR-6)
   const having =
-    minRating !== undefined ? `HAVING ROUND(AVG(r.rating)::NUMERIC, 2) >= ${minRating}` : '';
+    minRating !== undefined
+      ? `HAVING ROUND(AVG(r.rating)::NUMERIC, 2) >= ${minRating}`
+      : '';
 
   // Map sort field to SQL column
-  const sortColumn =
-    sort === 'averageRating' ? 'AVG(r.rating)' : `m.${sort}`;
+  const sortColumn = sort === 'averageRating' ? 'AVG(r.rating)' : `m.${sort}`;
   const direction = order === 'desc' ? 'DESC' : 'ASC';
 
   // Count total matching rows for pagination metadata (NFR-10)
@@ -215,7 +217,7 @@ export async function findReviewsByMovieId(movieId, page, limit) {
   const result = await pool.query(
     `SELECT
        id, user_id AS "userId", movie_id AS "movieId",
-       rating, text, watched_on AS "watchedOn",
+       rating::FLOAT AS rating, text, watched_on::TEXT AS "watchedOn",
        created_at AS "createdAt", updated_at AS "updatedAt"
      FROM reviews
      WHERE movie_id = $1
@@ -247,7 +249,7 @@ export async function createReview({
      VALUES ($1, $2, $3, $4, $5)
      RETURNING
        id, user_id AS "userId", movie_id AS "movieId",
-       rating, text, watched_on AS "watchedOn",
+       rating::FLOAT AS rating, text, watched_on::TEXT AS "watchedOn",
        created_at AS "createdAt", updated_at AS "updatedAt"`,
     [userId, movieId, rating, text, watchedOn]
   );

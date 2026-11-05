@@ -1,5 +1,8 @@
 import { Router } from 'express';
-import { createUser, findUserCredentialsByLogin } from '../users/user-repository.js';
+import {
+  createUser,
+  findUserCredentialsByLogin,
+} from '../users/user-repository.js';
 import { hashPassword, verifyPassword } from './password.js';
 import { createAccessToken } from './token.js';
 import { isValidEmail } from '../validation.js';
@@ -20,8 +23,8 @@ router.post('/register', async (req, res, next) => {
     return res.status(400).json({
       error: {
         code: 'VALIDATION_ERROR',
-        message: 'The request body is invalid.'
-      }
+        message: 'The request body is invalid.',
+      },
     });
   }
 
@@ -39,8 +42,8 @@ router.post('/register', async (req, res, next) => {
     return res.status(400).json({
       error: {
         code: 'VALIDATION_ERROR',
-        message: 'username, email, or password is invalid.'
-      }
+        message: 'username, email, or password is invalid.',
+      },
     });
   }
 
@@ -54,8 +57,8 @@ router.post('/register', async (req, res, next) => {
       return res.status(409).json({
         error: {
           code: 'USERNAME_OR_EMAIL_TAKEN',
-          message: 'This username or email is already taken.'
-        }
+          message: 'This username or email is already taken.',
+        },
       });
     }
 
@@ -75,8 +78,8 @@ router.post('/login', async (req, res, next) => {
     return res.status(400).json({
       error: {
         code: 'VALIDATION_ERROR',
-        message: 'The request body is invalid.'
-      }
+        message: 'The request body is invalid.',
+      },
     });
   }
 
@@ -91,8 +94,8 @@ router.post('/login', async (req, res, next) => {
     return res.status(400).json({
       error: {
         code: 'VALIDATION_ERROR',
-        message: 'login and password are required.'
-      }
+        message: 'login and password are required.',
+      },
     });
   }
 
@@ -106,8 +109,8 @@ router.post('/login', async (req, res, next) => {
       return res.status(401).json({
         error: {
           code: 'INVALID_CREDENTIALS',
-          message: 'Incorrect login or password.'
-        }
+          message: 'Incorrect login or password.',
+        },
       });
     }
 
@@ -116,7 +119,7 @@ router.post('/login', async (req, res, next) => {
     return res.status(200).json({
       token,
       tokenType: 'Bearer',
-      expiresIn
+      expiresIn,
     });
   } catch (error) {
     return next(error);

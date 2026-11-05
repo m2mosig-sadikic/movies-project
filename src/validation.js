@@ -11,6 +11,7 @@ export function isValidEmail(email) {
 
   const domainLabels = email.slice(atIndex + 1).split('.');
 
-  return domainLabels.length >= 2 &&
-    domainLabels.every((label) => label.length > 0);
+  return (
+    domainLabels.length >= 2 && domainLabels.every((label) => label.length > 0)
+  );
 }

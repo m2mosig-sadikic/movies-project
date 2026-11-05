@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import { describe, it, beforeEach } from 'mocha';
+import { describe, it } from 'mocha';
 import esmock from 'esmock';
 
 // ── Helpers ───────────────────────────────────────────────────────────────────
@@ -17,7 +17,10 @@ function mockPool(queue) {
     pool: {
       query: async () => {
         const next = calls.shift();
-        return { rows: next.rows ?? [], rowCount: next.rowCount ?? next.rows?.length ?? 0 };
+        return {
+          rows: next.rows ?? [],
+          rowCount: next.rowCount ?? next.rows?.length ?? 0,
+        };
       },
     },
   };
@@ -41,7 +44,9 @@ describe('findMovieById', () => {
 
     const { findMovieById } = await esmock(
       '../../src/movies/movie-repository.js',
-      { '../../src/db/pool.js': mockPool([{ rows: [expected] }]) }
+      {
+        '../../src/db/pool.js': mockPool([{ rows: [expected] }]),
+      }
     );
 
     const result = await findMovieById(1);
@@ -51,7 +56,9 @@ describe('findMovieById', () => {
   it('returns null when the movie does not exist', async () => {
     const { findMovieById } = await esmock(
       '../../src/movies/movie-repository.js',
-      { '../../src/db/pool.js': mockPool([{ rows: [] }]) }
+      {
+        '../../src/db/pool.js': mockPool([{ rows: [] }]),
+      }
     );
 
     const result = await findMovieById(9999);
@@ -64,8 +71,22 @@ describe('findMovieById', () => {
 describe('findMovies', () => {
   it('returns paginated results with a total count', async () => {
     const movies = [
-      { id: 1, title: 'Alpha', year: 2020, genres: ['Drama'], averageRating: null, reviewCount: 0 },
-      { id: 2, title: 'Beta', year: 2021, genres: ['Comedy'], averageRating: null, reviewCount: 0 },
+      {
+        id: 1,
+        title: 'Alpha',
+        year: 2020,
+        genres: ['Drama'],
+        averageRating: null,
+        reviewCount: 0,
+      },
+      {
+        id: 2,
+        title: 'Beta',
+        year: 2021,
+        genres: ['Comedy'],
+        averageRating: null,
+        reviewCount: 0,
+      },
     ];
 
     // findMovies runs two queries: one for the total count, one for the page
@@ -121,7 +142,9 @@ describe('createMovie', () => {
 
     const { createMovie } = await esmock(
       '../../src/movies/movie-repository.js',
-      { '../../src/db/pool.js': mockPool([{ rows: [created] }]) }
+      {
+        '../../src/db/pool.js': mockPool([{ rows: [created] }]),
+      }
     );
 
     const result = await createMovie({
@@ -157,8 +180,8 @@ describe('updateMovie', () => {
       '../../src/movies/movie-repository.js',
       {
         '../../src/db/pool.js': mockPool([
-          { rows: [], rowCount: 1 },   // UPDATE affected one row
-          { rows: [updated] },          // findMovieById re-fetch
+          { rows: [], rowCount: 1 },
+          { rows: [updated] },
         ]),
       }
     );
@@ -177,7 +200,9 @@ describe('updateMovie', () => {
   it('returns null when the movie does not exist', async () => {
     const { updateMovie } = await esmock(
       '../../src/movies/movie-repository.js',
-      { '../../src/db/pool.js': mockPool([{ rows: [], rowCount: 0 }]) }
+      {
+        '../../src/db/pool.js': mockPool([{ rows: [], rowCount: 0 }]),
+      }
     );
 
     const result = await updateMovie(9999, {
@@ -198,7 +223,9 @@ describe('deleteMovieById', () => {
   it('returns true when the movie was deleted', async () => {
     const { deleteMovieById } = await esmock(
       '../../src/movies/movie-repository.js',
-      { '../../src/db/pool.js': mockPool([{ rows: [], rowCount: 1 }]) }
+      {
+        '../../src/db/pool.js': mockPool([{ rows: [], rowCount: 1 }]),
+      }
     );
 
     const result = await deleteMovieById(1);
@@ -208,7 +235,9 @@ describe('deleteMovieById', () => {
   it('returns false when the movie does not exist', async () => {
     const { deleteMovieById } = await esmock(
       '../../src/movies/movie-repository.js',
-      { '../../src/db/pool.js': mockPool([{ rows: [], rowCount: 0 }]) }
+      {
+        '../../src/db/pool.js': mockPool([{ rows: [], rowCount: 0 }]),
+      }
     );
 
     const result = await deleteMovieById(9999);
@@ -284,7 +313,9 @@ describe('createReview', () => {
 
     const { createReview } = await esmock(
       '../../src/movies/movie-repository.js',
-      { '../../src/db/pool.js': mockPool([{ rows: [created] }]) }
+      {
+        '../../src/db/pool.js': mockPool([{ rows: [created] }]),
+      }
     );
 
     const result = await createReview({

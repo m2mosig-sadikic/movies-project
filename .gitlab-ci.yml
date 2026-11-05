@@ -42,9 +42,9 @@ integration-tests:
     POSTGRES_DB: testdb
     POSTGRES_USER: postgres
     POSTGRES_PASSWORD: postgres
-    DATABASE_URL: "postgresql://postgres:postgres@postgres:5432/testdb"
-    JWT_SECRET: "ci-only-test-secret-not-for-production"
-    JWT_EXPIRES_IN: "86400"
+    DATABASE_URL: 'postgresql://postgres:postgres@postgres:5432/testdb'
+    JWT_SECRET: 'ci-only-test-secret-not-for-production'
+    JWT_EXPIRES_IN: '86400'
     NODE_ENV: test
   script:
     - npm ci
@@ -80,9 +80,9 @@ coverage-report:
     POSTGRES_DB: testdb
     POSTGRES_USER: postgres
     POSTGRES_PASSWORD: postgres
-    DATABASE_URL: "postgresql://postgres:postgres@postgres:5432/testdb"
-    JWT_SECRET: "ci-only-test-secret-not-for-production"
-    JWT_EXPIRES_IN: "86400"
+    DATABASE_URL: 'postgresql://postgres:postgres@postgres:5432/testdb'
+    JWT_SECRET: 'ci-only-test-secret-not-for-production'
+    JWT_EXPIRES_IN: '86400'
     NODE_ENV: test
   script:
     - npm ci

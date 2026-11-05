@@ -318,8 +318,11 @@ router.get('/:id/reviews', async (req, res, next) => {
   const limit = req.query.limit !== undefined ? Number(req.query.limit) : 20;
 
   if (
-    !Number.isInteger(page) || page < 1 ||
-    !Number.isInteger(limit) || limit < 1 || limit > 100
+    !Number.isInteger(page) ||
+    page < 1 ||
+    !Number.isInteger(limit) ||
+    limit < 1 ||
+    limit > 100
   ) {
     return res.status(400).json({
       error: {
