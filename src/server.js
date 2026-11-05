@@ -24,8 +24,8 @@ export function createApp() {
     return res.status(500).json({
       error: {
         code: 'INTERNAL_ERROR',
-        message: 'Unexpected server error.'
-      }
+        message: 'Unexpected server error.',
+      },
     });
   });
 

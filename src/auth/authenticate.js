@@ -8,8 +8,8 @@ export function authenticate(req, res, next) {
     return res.status(401).json({
       error: {
         code: 'UNAUTHORIZED',
-        message: 'The token is absent, invalid or expired.'
-      }
+        message: 'The token is absent, invalid or expired.',
+      },
     });
   }
 
@@ -31,8 +31,8 @@ export function authenticate(req, res, next) {
     return res.status(401).json({
       error: {
         code: 'UNAUTHORIZED',
-        message: 'The token is absent, invalid or expired.'
-      }
+        message: 'The token is absent, invalid or expired.',
+      },
     });
   }
 }

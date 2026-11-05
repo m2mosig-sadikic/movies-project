@@ -6,13 +6,14 @@ stages:
   - build
   - release
 
-# ── LINT (ESLint) ─────────────────────────────────────────────────────────────
+# ── LINT + FORMAT (ESLint + Prettier) ────────────────────────────────────────
 lint:
   stage: lint
   image: node:22
   script:
     - npm ci
     - npm run lint
+    - npm run format:check
   only:
     - merge_requests
     - develop
@@ -41,9 +42,9 @@ integration-tests:
     POSTGRES_DB: testdb
     POSTGRES_USER: postgres
     POSTGRES_PASSWORD: postgres
-    DATABASE_URL: "postgresql://postgres:postgres@postgres:5432/testdb"
-    JWT_SECRET: "ci-only-test-secret-not-for-production"
-    JWT_EXPIRES_IN: "86400"
+    DATABASE_URL: 'postgresql://postgres:postgres@postgres:5432/testdb'
+    JWT_SECRET: 'ci-only-test-secret-not-for-production'
+    JWT_EXPIRES_IN: '86400'
     NODE_ENV: test
   script:
     - npm ci
@@ -79,9 +80,9 @@ coverage-report:
     POSTGRES_DB: testdb
     POSTGRES_USER: postgres
     POSTGRES_PASSWORD: postgres
-    DATABASE_URL: "postgresql://postgres:postgres@postgres:5432/testdb"
-    JWT_SECRET: "ci-only-test-secret-not-for-production"
-    JWT_EXPIRES_IN: "86400"
+    DATABASE_URL: 'postgresql://postgres:postgres@postgres:5432/testdb'
+    JWT_SECRET: 'ci-only-test-secret-not-for-production'
+    JWT_EXPIRES_IN: '86400'
     NODE_ENV: test
   script:
     - npm ci
@@ -101,6 +102,7 @@ coverage-report:
       done
     - psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f src/db/schema.sql
     - npm run coverage
+    - npx c8 check-coverage --lines 80 --functions 80 --branches 80
   coverage: '/Lines\s*:\s*(\d+\.?\d*)%/'
   artifacts:
     when: always
@@ -117,15 +119,15 @@ sonarqube-check:
   stage: sonarqube
   image:
     name: sonarsource/sonar-scanner-cli:11
-    entrypoint: [""]
+    entrypoint: ['']
   variables:
-    SONAR_USER_HOME: "${CI_PROJECT_DIR}/.sonar"
-    GIT_DEPTH: "0"
+    SONAR_USER_HOME: '${CI_PROJECT_DIR}/.sonar'
+    GIT_DEPTH: '0'
   cache:
     policy: pull-push
-    key: "sonar-cache-$CI_COMMIT_REF_SLUG"
+    key: 'sonar-cache-$CI_COMMIT_REF_SLUG'
     paths:
-      - "${SONAR_USER_HOME}/cache"
+      - '${SONAR_USER_HOME}/cache'
       - sonar-scanner/
   script:
     - sonar-scanner -Dsonar.host.url="${SONAR_HOST_URL}"
@@ -137,7 +139,7 @@ sonarqube-check:
     - if: $CI_COMMIT_BRANCH == 'develop'
     - if: $CI_COMMIT_BRANCH == 'main'
 
-# ── BUILD DOCKER → GitLab Registry ─────────────────────────────────────────
+# ── BUILD DOCKER → artifact ───────────────────────────────────────────────────
 build-docker:
   stage: build
   image: docker:24
@@ -147,7 +149,7 @@ build-docker:
   variables:
     DOCKER_DRIVER: overlay2
     DOCKER_HOST: tcp://docker:2375
-    DOCKER_TLS_CERTDIR: ""
+    DOCKER_TLS_CERTDIR: ''
   script:
     - docker build -t movies-project:$CI_COMMIT_SHA .
     - docker save movies-project:$CI_COMMIT_SHA | gzip > movies-project.tar.gz

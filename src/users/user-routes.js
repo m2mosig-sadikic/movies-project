@@ -4,7 +4,7 @@ import {
   findPublicUserById,
   findUserCredentialsById,
   updateUser,
-  deleteUserById
+  deleteUserById,
 } from './user-repository.js';
 import { authenticate } from '../auth/authenticate.js';
 import { hashPassword, verifyPassword } from '../auth/password.js';
@@ -20,8 +20,8 @@ router.get('/me', authenticate, async (req, res, next) => {
       return res.status(401).json({
         error: {
           code: 'UNAUTHORIZED',
-          message: 'The token is absent, invalid or expired.'
-        }
+          message: 'The token is absent, invalid or expired.',
+        },
       });
     }
 
@@ -33,7 +33,12 @@ router.get('/me', authenticate, async (req, res, next) => {
 
 router.patch('/me', authenticate, async (req, res, next) => {
   const body = req.body;
-  const allowedFields = new Set(['username', 'email', 'password', 'currentPassword']);
+  const allowedFields = new Set([
+    'username',
+    'email',
+    'password',
+    'currentPassword',
+  ]);
 
   if (
     !body ||
@@ -45,8 +50,8 @@ router.patch('/me', authenticate, async (req, res, next) => {
     return res.status(400).json({
       error: {
         code: 'VALIDATION_ERROR',
-        message: 'The request body is invalid.'
-      }
+        message: 'The request body is invalid.',
+      },
     });
   }
 
@@ -54,18 +59,22 @@ router.patch('/me', authenticate, async (req, res, next) => {
 
   if (
     (username !== undefined &&
-      (typeof username !== 'string' || username.length < 3 || username.length > 30)) ||
+      (typeof username !== 'string' ||
+        username.length < 3 ||
+        username.length > 30)) ||
     (email !== undefined && !isValidEmail(email)) ||
     (password !== undefined &&
-      (typeof password !== 'string' || password.length < 8 || password.length > 72)) ||
+      (typeof password !== 'string' ||
+        password.length < 8 ||
+        password.length > 72)) ||
     (currentPassword !== undefined && typeof currentPassword !== 'string') ||
     (password !== undefined && currentPassword === undefined)
   ) {
     return res.status(400).json({
       error: {
         code: 'VALIDATION_ERROR',
-        message: 'One or more profile fields are invalid.'
-      }
+        message: 'One or more profile fields are invalid.',
+      },
     });
   }
 
@@ -76,8 +85,8 @@ router.patch('/me', authenticate, async (req, res, next) => {
       return res.status(401).json({
         error: {
           code: 'UNAUTHORIZED',
-          message: 'The token is absent, invalid or expired.'
-        }
+          message: 'The token is absent, invalid or expired.',
+        },
       });
     }
 
@@ -88,19 +97,20 @@ router.patch('/me', authenticate, async (req, res, next) => {
       return res.status(401).json({
         error: {
           code: 'WRONG_PASSWORD',
-          message: 'The current password does not match.'
-        }
+          message: 'The current password does not match.',
+        },
       });
     }
 
-    const passwordHash = password === undefined
-      ? currentUser.passwordHash
-      : await hashPassword(password);
+    const passwordHash =
+      password === undefined
+        ? currentUser.passwordHash
+        : await hashPassword(password);
 
     const updatedUser = await updateUser(req.user.id, {
       username: username ?? currentUser.username,
       email: email ?? currentUser.email,
-      passwordHash
+      passwordHash,
     });
 
     return res.status(200).json(updatedUser);
@@ -109,8 +119,8 @@ router.patch('/me', authenticate, async (req, res, next) => {
       return res.status(409).json({
         error: {
           code: 'USERNAME_OR_EMAIL_TAKEN',
-          message: 'This username or email is already taken.'
-        }
+          message: 'This username or email is already taken.',
+        },
       });
     }
 
@@ -133,8 +143,8 @@ router.delete('/me', authenticate, async (req, res, next) => {
     return res.status(400).json({
       error: {
         code: 'VALIDATION_ERROR',
-        message: 'password is required.'
-      }
+        message: 'password is required.',
+      },
     });
   }
 
@@ -145,8 +155,8 @@ router.delete('/me', authenticate, async (req, res, next) => {
       return res.status(401).json({
         error: {
           code: 'UNAUTHORIZED',
-          message: 'The token is absent, invalid or expired.'
-        }
+          message: 'The token is absent, invalid or expired.',
+        },
       });
     }
 
@@ -154,8 +164,8 @@ router.delete('/me', authenticate, async (req, res, next) => {
       return res.status(401).json({
         error: {
           code: 'WRONG_PASSWORD',
-          message: 'The password does not match.'
-        }
+          message: 'The password does not match.',
+        },
       });
     }
 
@@ -173,8 +183,8 @@ router.get('/:id', async (req, res, next) => {
     return res.status(400).json({
       error: {
         code: 'VALIDATION_ERROR',
-        message: 'id must be a positive integer.'
-      }
+        message: 'id must be a positive integer.',
+      },
     });
   }
 
@@ -185,8 +195,8 @@ router.get('/:id', async (req, res, next) => {
       return res.status(404).json({
         error: {
           code: 'USER_NOT_FOUND',
-          message: 'This user does not exist.'
-        }
+          message: 'This user does not exist.',
+        },
       });
     }
 

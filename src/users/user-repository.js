@@ -58,10 +58,7 @@ export async function updateUser(id, { username, email, passwordHash }) {
 }
 
 export async function deleteUserById(id) {
-  const result = await pool.query(
-    'DELETE FROM users WHERE id = $1',
-    [id]
-  );
+  const result = await pool.query('DELETE FROM users WHERE id = $1', [id]);
 
   return result.rowCount > 0;
 }

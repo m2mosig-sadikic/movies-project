@@ -19,16 +19,12 @@ function getTokenConfig() {
 export function createAccessToken(user) {
   const { secret, expiresIn } = getTokenConfig();
 
-  const token = jwt.sign(
-    { role: user.role },
-    secret,
-    {
-      algorithm: 'HS256',
-      subject: String(user.id),
-      issuer: 'filmlog-api',
-      expiresIn
-    }
-  );
+  const token = jwt.sign({ role: user.role }, secret, {
+    algorithm: 'HS256',
+    subject: String(user.id),
+    issuer: 'filmlog-api',
+    expiresIn,
+  });
 
   return { token, expiresIn };
 }
@@ -38,6 +34,6 @@ export function verifyAccessToken(token) {
 
   return jwt.verify(token, secret, {
     algorithms: ['HS256'],
-    issuer: 'filmlog-api'
+    issuer: 'filmlog-api',
   });
 }
