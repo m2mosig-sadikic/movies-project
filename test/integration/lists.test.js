@@ -27,7 +27,9 @@ async function registerAndLogin() {
     password: 'test-password-123',
   };
 
-  const regResponse = await request(app).post('/api/v1/auth/register').send(credentials);
+  const regResponse = await request(app)
+    .post('/api/v1/auth/register')
+    .send(credentials);
   assert.equal(regResponse.status, 201);
   const user = regResponse.body;
 
@@ -52,8 +54,14 @@ async function createAdminAndLogin() {
     [`admin${suffix}`, email, hashed]
   );
 
-  const loginResponse = await request(app).post('/api/v1/auth/login').send({ login: email, password });
-  return { email, user: { id: result.rows[0].id }, token: loginResponse.body.token };
+  const loginResponse = await request(app)
+    .post('/api/v1/auth/login')
+    .send({ login: email, password });
+  return {
+    email,
+    user: { id: result.rows[0].id },
+    token: loginResponse.body.token,
+  };
 }
 
 async function insertList(ownerId, overrides = {}) {
@@ -113,13 +121,19 @@ before(async () => {
 after(async () => {
   try {
     if (testListIds.length > 0) {
-      await pool.query('DELETE FROM lists WHERE id = ANY($1::int[])', [testListIds]);
+      await pool.query('DELETE FROM lists WHERE id = ANY($1::int[])', [
+        testListIds,
+      ]);
     }
     if (testMovieIds.length > 0) {
-      await pool.query('DELETE FROM movies WHERE id = ANY($1::int[])', [testMovieIds]);
+      await pool.query('DELETE FROM movies WHERE id = ANY($1::int[])', [
+        testMovieIds,
+      ]);
     }
     if (testUserEmails.length > 0) {
-      await pool.query('DELETE FROM users WHERE email = ANY($1::text[])', [testUserEmails]);
+      await pool.query('DELETE FROM users WHERE email = ANY($1::text[])', [
+        testUserEmails,
+      ]);
     }
   } catch {
     // Pool already closed
@@ -142,9 +156,11 @@ describe('GET /api/v1/lists', () => {
     assert.equal(response.status, 200);
     assert.ok(Array.isArray(response.body.data));
     assert.equal(response.body.page, 1);
-    
+
     // Ensure no private list is leaked
-    const hasPrivateList = response.body.data.some(list => list.isPublic === false);
+    const hasPrivateList = response.body.data.some(
+      (list) => list.isPublic === false
+    );
     assert.equal(hasPrivateList, false);
   });
 
@@ -164,7 +180,7 @@ describe('POST /api/v1/lists', () => {
       .send({
         name: 'My favorites',
         description: 'Best movies ever',
-        isPublic: true
+        isPublic: true,
       });
 
     assert.equal(response.status, 201);
@@ -172,12 +188,14 @@ describe('POST /api/v1/lists', () => {
     assert.equal(response.body.isPublic, true);
     assert.equal(response.body.ownerId, user1Id);
     assert.deepEqual(response.body.movies, []);
-    
+
     testListIds.push(response.body.id);
   });
 
   it('rejects an unauthenticated request', async () => {
-    const response = await request(app).post('/api/v1/lists').send({ name: 'Test' });
+    const response = await request(app)
+      .post('/api/v1/lists')
+      .send({ name: 'Test' });
     assertError(response, 401, 'UNAUTHORIZED');
   });
 
@@ -213,7 +231,7 @@ describe('GET /api/v1/lists/:id', () => {
     const response = await request(app)
       .get(`/api/v1/lists/${privateList.id}`)
       .set('Authorization', `Bearer ${user1Token}`);
-    
+
     assert.equal(response.status, 200);
     assert.equal(response.body.id, privateList.id);
   });
@@ -222,7 +240,7 @@ describe('GET /api/v1/lists/:id', () => {
     const response = await request(app)
       .get(`/api/v1/lists/${privateList.id}`)
       .set('Authorization', `Bearer ${user2Token}`);
-    
+
     assertError(response, 404, 'LIST_NOT_FOUND');
   });
 
@@ -349,7 +367,10 @@ describe('DELETE /api/v1/lists/:id/movies/:movieId', () => {
     testMovieIds.push(movie.id);
 
     // Insert movie into list manually
-    await pool.query('INSERT INTO list_movies (list_id, movie_id) VALUES ($1, $2)', [list.id, movie.id]);
+    await pool.query(
+      'INSERT INTO list_movies (list_id, movie_id) VALUES ($1, $2)',
+      [list.id, movie.id]
+    );
   });
 
   it('returns 403 if someone else tries to remove a movie (BR-2)', async () => {

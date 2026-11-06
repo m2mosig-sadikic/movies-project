@@ -3,7 +3,7 @@ import { pool } from '../db/pool.js';
 /**
  * Helper qui construit la clause SELECT et la jointure pour récupérer
  * les films appartenant à une liste, tout en calculant leur note moyenne.
- * 
+ *
  * @returns {string} SQL fragment
  */
 function listMoviesSelect() {
@@ -60,7 +60,12 @@ export async function findPublicLists(page = 1, limit = 20) {
  * @param {object} input
  * @returns {Promise<object>} La liste créée (avec un tableau movies vide)
  */
-export async function createList({ ownerId, name, description = null, isPublic = false }) {
+export async function createList({
+  ownerId,
+  name,
+  description = null,
+  isPublic = false,
+}) {
   const result = await pool.query(
     `INSERT INTO lists (owner_id, name, description, is_public)
      VALUES ($1, $2, $3, $4)
@@ -134,7 +139,7 @@ export async function updateList(id, { name, description, isPublic }) {
 }
 
 /**
- * Supprime une liste. Les entrées dans list_movies sont supprimées 
+ * Supprime une liste. Les entrées dans list_movies sont supprimées
  * automatiquement grâce au "ON DELETE CASCADE" dans le schéma SQL (FR-16, FR-21).
  *
  * @param {number} id
@@ -155,7 +160,9 @@ export async function deleteListById(id) {
  */
 export async function addMovieToList(listId, movieId) {
   // On met à jour le updated_at de la liste principale
-  await pool.query('UPDATE lists SET updated_at = NOW() WHERE id = $1', [listId]);
+  await pool.query('UPDATE lists SET updated_at = NOW() WHERE id = $1', [
+    listId,
+  ]);
 
   // On insère le film dans la liste
   await pool.query(
@@ -179,7 +186,9 @@ export async function removeMovieFromList(listId, movieId) {
 
   if (result.rowCount > 0) {
     // Si la suppression a réussi, on met à jour la date de modification de la liste
-    await pool.query('UPDATE lists SET updated_at = NOW() WHERE id = $1', [listId]);
+    await pool.query('UPDATE lists SET updated_at = NOW() WHERE id = $1', [
+      listId,
+    ]);
     return true;
   }
 

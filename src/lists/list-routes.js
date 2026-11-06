@@ -79,7 +79,10 @@ router.post('/', authenticate, async (req, res, next) => {
     Object.keys(body).some((key) => !allowedFields.has(key))
   ) {
     return res.status(400).json({
-      error: { code: 'VALIDATION_ERROR', message: 'The request body is invalid.' },
+      error: {
+        code: 'VALIDATION_ERROR',
+        message: 'The request body is invalid.',
+      },
     });
   }
 
@@ -87,19 +90,32 @@ router.post('/', authenticate, async (req, res, next) => {
 
   if (typeof name !== 'string' || name.length === 0 || name.length > 100) {
     return res.status(400).json({
-      error: { code: 'VALIDATION_ERROR', message: 'name is required and must be under 100 characters.' },
+      error: {
+        code: 'VALIDATION_ERROR',
+        message: 'name is required and must be under 100 characters.',
+      },
     });
   }
 
-  if (description !== undefined && description !== null && typeof description !== 'string') {
+  if (
+    description !== undefined &&
+    description !== null &&
+    typeof description !== 'string'
+  ) {
     return res.status(400).json({
-      error: { code: 'VALIDATION_ERROR', message: 'description must be a string.' },
+      error: {
+        code: 'VALIDATION_ERROR',
+        message: 'description must be a string.',
+      },
     });
   }
 
   if (isPublic !== undefined && typeof isPublic !== 'boolean') {
     return res.status(400).json({
-      error: { code: 'VALIDATION_ERROR', message: 'isPublic must be a boolean.' },
+      error: {
+        code: 'VALIDATION_ERROR',
+        message: 'isPublic must be a boolean.',
+      },
     });
   }
 
@@ -125,7 +141,10 @@ router.get('/:id', optionalAuthenticate, async (req, res, next) => {
 
   if (!Number.isSafeInteger(id) || id <= 0) {
     return res.status(400).json({
-      error: { code: 'VALIDATION_ERROR', message: 'id must be a positive integer.' },
+      error: {
+        code: 'VALIDATION_ERROR',
+        message: 'id must be a positive integer.',
+      },
     });
   }
 
@@ -156,7 +175,10 @@ router.patch('/:id', authenticate, async (req, res, next) => {
 
   if (!Number.isSafeInteger(id) || id <= 0) {
     return res.status(400).json({
-      error: { code: 'VALIDATION_ERROR', message: 'id must be a positive integer.' },
+      error: {
+        code: 'VALIDATION_ERROR',
+        message: 'id must be a positive integer.',
+      },
     });
   }
 
@@ -167,27 +189,46 @@ router.patch('/:id', authenticate, async (req, res, next) => {
     Object.keys(body).some((key) => !allowedFields.has(key))
   ) {
     return res.status(400).json({
-      error: { code: 'VALIDATION_ERROR', message: 'The request body is invalid.' },
+      error: {
+        code: 'VALIDATION_ERROR',
+        message: 'The request body is invalid.',
+      },
     });
   }
 
   const { name, description, isPublic } = body;
 
-  if (name !== undefined && (typeof name !== 'string' || name.length === 0 || name.length > 100)) {
+  if (
+    name !== undefined &&
+    (typeof name !== 'string' || name.length === 0 || name.length > 100)
+  ) {
     return res.status(400).json({
-      error: { code: 'VALIDATION_ERROR', message: 'name must be between 1 and 100 characters.' },
+      error: {
+        code: 'VALIDATION_ERROR',
+        message: 'name must be between 1 and 100 characters.',
+      },
     });
   }
 
-  if (description !== undefined && description !== null && typeof description !== 'string') {
+  if (
+    description !== undefined &&
+    description !== null &&
+    typeof description !== 'string'
+  ) {
     return res.status(400).json({
-      error: { code: 'VALIDATION_ERROR', message: 'description must be a string.' },
+      error: {
+        code: 'VALIDATION_ERROR',
+        message: 'description must be a string.',
+      },
     });
   }
 
   if (isPublic !== undefined && typeof isPublic !== 'boolean') {
     return res.status(400).json({
-      error: { code: 'VALIDATION_ERROR', message: 'isPublic must be a boolean.' },
+      error: {
+        code: 'VALIDATION_ERROR',
+        message: 'isPublic must be a boolean.',
+      },
     });
   }
 
@@ -202,7 +243,10 @@ router.patch('/:id', authenticate, async (req, res, next) => {
 
     if (list.ownerId !== req.user.id) {
       return res.status(403).json({
-        error: { code: 'FORBIDDEN', message: 'Only the list\'s owner may edit it.' },
+        error: {
+          code: 'FORBIDDEN',
+          message: "Only the list's owner may edit it.",
+        },
       });
     }
 
@@ -227,14 +271,22 @@ router.delete('/:id', authenticate, async (req, res, next) => {
 
   if (!Number.isSafeInteger(id) || id <= 0) {
     return res.status(400).json({
-      error: { code: 'VALIDATION_ERROR', message: 'id must be a positive integer.' },
+      error: {
+        code: 'VALIDATION_ERROR',
+        message: 'id must be a positive integer.',
+      },
     });
   }
 
   try {
     const list = await findListById(id);
 
-    if (!list || (!list.isPublic && list.ownerId !== req.user.id && req.user.role !== 'admin')) {
+    if (
+      !list ||
+      (!list.isPublic &&
+        list.ownerId !== req.user.id &&
+        req.user.role !== 'admin')
+    ) {
       return res.status(404).json({
         error: { code: 'LIST_NOT_FOUND', message: 'This list does not exist.' },
       });
@@ -242,7 +294,10 @@ router.delete('/:id', authenticate, async (req, res, next) => {
 
     if (list.ownerId !== req.user.id && req.user.role !== 'admin') {
       return res.status(403).json({
-        error: { code: 'FORBIDDEN', message: 'Only the list\'s owner or an admin may delete it.' },
+        error: {
+          code: 'FORBIDDEN',
+          message: "Only the list's owner or an admin may delete it.",
+        },
       });
     }
 
@@ -261,9 +316,17 @@ router.put('/:id/movies/:movieId', authenticate, async (req, res, next) => {
   const listId = Number(req.params.id);
   const movieId = Number(req.params.movieId);
 
-  if (!Number.isSafeInteger(listId) || listId <= 0 || !Number.isSafeInteger(movieId) || movieId <= 0) {
+  if (
+    !Number.isSafeInteger(listId) ||
+    listId <= 0 ||
+    !Number.isSafeInteger(movieId) ||
+    movieId <= 0
+  ) {
     return res.status(400).json({
-      error: { code: 'VALIDATION_ERROR', message: 'List ID and Movie ID must be positive integers.' },
+      error: {
+        code: 'VALIDATION_ERROR',
+        message: 'List ID and Movie ID must be positive integers.',
+      },
     });
   }
 
@@ -278,26 +341,35 @@ router.put('/:id/movies/:movieId', authenticate, async (req, res, next) => {
 
     if (list.ownerId !== req.user.id) {
       return res.status(403).json({
-        error: { code: 'FORBIDDEN', message: 'Only the list\'s owner may change it.' },
+        error: {
+          code: 'FORBIDDEN',
+          message: "Only the list's owner may change it.",
+        },
       });
     }
 
     const movie = await findMovieById(movieId);
     if (!movie) {
       return res.status(404).json({
-        error: { code: 'MOVIE_NOT_FOUND', message: 'This movie does not exist.' },
+        error: {
+          code: 'MOVIE_NOT_FOUND',
+          message: 'This movie does not exist.',
+        },
       });
     }
 
     await addMovieToList(listId, movieId);
-    
+
     // Récupérer la liste à jour
     const updatedList = await findListById(listId);
     return res.status(201).json(updatedList);
   } catch (error) {
     if (error.code === '23505') {
       return res.status(409).json({
-        error: { code: 'MOVIE_ALREADY_IN_LIST', message: 'The list already contains this movie.' },
+        error: {
+          code: 'MOVIE_ALREADY_IN_LIST',
+          message: 'The list already contains this movie.',
+        },
       });
     }
     return next(error);
@@ -312,9 +384,17 @@ router.delete('/:id/movies/:movieId', authenticate, async (req, res, next) => {
   const listId = Number(req.params.id);
   const movieId = Number(req.params.movieId);
 
-  if (!Number.isSafeInteger(listId) || listId <= 0 || !Number.isSafeInteger(movieId) || movieId <= 0) {
+  if (
+    !Number.isSafeInteger(listId) ||
+    listId <= 0 ||
+    !Number.isSafeInteger(movieId) ||
+    movieId <= 0
+  ) {
     return res.status(400).json({
-      error: { code: 'VALIDATION_ERROR', message: 'List ID and Movie ID must be positive integers.' },
+      error: {
+        code: 'VALIDATION_ERROR',
+        message: 'List ID and Movie ID must be positive integers.',
+      },
     });
   }
 
@@ -329,15 +409,21 @@ router.delete('/:id/movies/:movieId', authenticate, async (req, res, next) => {
 
     if (list.ownerId !== req.user.id) {
       return res.status(403).json({
-        error: { code: 'FORBIDDEN', message: 'Only the list\'s owner may change it.' },
+        error: {
+          code: 'FORBIDDEN',
+          message: "Only the list's owner may change it.",
+        },
       });
     }
 
     const removed = await removeMovieFromList(listId, movieId);
-    
+
     if (!removed) {
       return res.status(404).json({
-        error: { code: 'MOVIE_NOT_IN_LIST', message: 'The list does not contain this movie.' },
+        error: {
+          code: 'MOVIE_NOT_IN_LIST',
+          message: 'The list does not contain this movie.',
+        },
       });
     }
 
