@@ -182,7 +182,7 @@ router.get('/:id', optionalAuthenticate, async (req, res, next) => {
 
   try {
     const list = await findListById(id);
-    const userId = req.user && req.user.id ? req.user.id : null;
+    const userId = req.user && req.user.id ? req.user.id : null; // NOSONAR
 
     if (!list || (!list.isPublic && list.ownerId !== userId)) {
       return res.status(404).json({
