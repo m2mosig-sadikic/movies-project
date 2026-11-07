@@ -35,8 +35,30 @@ CREATE TABLE IF NOT EXISTS reviews (
   UNIQUE (user_id, movie_id)
 );
 
+-- Lists owned by users
+CREATE TABLE IF NOT EXISTS lists (
+  id INTEGER GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
+  owner_id INTEGER NOT NULL REFERENCES users (id) ON DELETE CASCADE,
+  name VARCHAR(100) NOT NULL,
+  description TEXT,
+  is_public BOOLEAN NOT NULL DEFAULT FALSE,
+  created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+  updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+);
+
+-- Many-to-many relationship between lists and movies
+CREATE TABLE IF NOT EXISTS list_movies (
+  list_id INTEGER NOT NULL REFERENCES lists (id) ON DELETE CASCADE,
+  movie_id INTEGER NOT NULL REFERENCES movies (id) ON DELETE CASCADE,
+  added_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+  PRIMARY KEY (list_id, movie_id)
+);
+
+
 -- Indexes for search, filtering and joins.
 CREATE INDEX IF NOT EXISTS idx_movies_title ON movies (title);
 CREATE INDEX IF NOT EXISTS idx_movies_year ON movies (year);
 CREATE INDEX IF NOT EXISTS idx_reviews_movie_id ON reviews (movie_id);
 CREATE INDEX IF NOT EXISTS idx_reviews_user_id ON reviews (user_id);
+CREATE INDEX IF NOT EXISTS idx_lists_owner_id ON lists (owner_id);
+CREATE INDEX IF NOT EXISTS idx_list_movies_movie_id ON list_movies (movie_id);
