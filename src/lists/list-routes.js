@@ -16,11 +16,10 @@ const router = Router();
 
 /**
  * Middleware d'authentification optionnelle pour GET /lists/:id.
- * Contrairement à 'authenticate', il ne bloque pas avec 401 si le token est absent.
  */
 function optionalAuthenticate(req, res, next) {
   const authorization = req.get('authorization');
-  const match = authorization?.match(/^Bearer\s+(\S+)$/i);
+  const match = authorization ? authorization.match(/^Bearer\s+(\S+)$/i) : null;
 
   if (match) {
     try {
@@ -33,9 +32,81 @@ function optionalAuthenticate(req, res, next) {
   return next();
 }
 
+// ============================================================================
+// HELPERS POUR REDUIRE LA DUPLICATION SONARQUBE (Syntaxe classique)
+// ============================================================================
+
+function validateBaseListBody(req, res) {
+  const body = req.body;
+  const allowedFields = new Set(['name', 'description', 'isPublic']);
+
+  if (
+    !body ||
+    typeof body !== 'object' ||
+    Array.isArray(body) ||
+    Object.keys(body).some((key) => !allowedFields.has(key))
+  ) {
+    res.status(400).json({
+      error: {
+        code: 'VALIDATION_ERROR',
+        message: 'The request body is invalid.',
+      },
+    });
+    return false;
+  }
+
+  if (
+    body.description !== undefined &&
+    body.description !== null &&
+    typeof body.description !== 'string'
+  ) {
+    res.status(400).json({
+      error: {
+        code: 'VALIDATION_ERROR',
+        message: 'description must be a string.',
+      },
+    });
+    return false;
+  }
+
+  if (body.isPublic !== undefined && typeof body.isPublic !== 'boolean') {
+    res.status(400).json({
+      error: {
+        code: 'VALIDATION_ERROR',
+        message: 'isPublic must be a boolean.',
+      },
+    });
+    return false;
+  }
+
+  return true;
+}
+
+function checkListAccess(res, list, userId, actionStr) {
+  if (!list || (!list.isPublic && list.ownerId !== userId)) {
+    res.status(404).json({
+      error: { code: 'LIST_NOT_FOUND', message: 'This list does not exist.' },
+    });
+    return false;
+  }
+  if (list.ownerId !== userId) {
+    res.status(403).json({
+      error: {
+        code: 'FORBIDDEN',
+        message: `Only the list's owner may ${actionStr} it.`,
+      },
+    });
+    return false;
+  }
+  return true;
+}
+
+// ============================================================================
+// ROUTES
+// ============================================================================
+
 /**
  * GET /api/v1/lists
- * Explore public lists (FR-18)
  */
 router.get('/', async (req, res, next) => {
   const page = req.query.page !== undefined ? Number(req.query.page) : 1;
@@ -66,27 +137,11 @@ router.get('/', async (req, res, next) => {
 
 /**
  * POST /api/v1/lists
- * Create a new list (FR-15)
  */
 router.post('/', authenticate, async (req, res, next) => {
-  const body = req.body;
-  const allowedFields = new Set(['name', 'description', 'isPublic']);
+  if (!validateBaseListBody(req, res)) return;
 
-  if (
-    !body ||
-    typeof body !== 'object' ||
-    Array.isArray(body) ||
-    Object.keys(body).some((key) => !allowedFields.has(key))
-  ) {
-    return res.status(400).json({
-      error: {
-        code: 'VALIDATION_ERROR',
-        message: 'The request body is invalid.',
-      },
-    });
-  }
-
-  const { name, description, isPublic } = body;
+  const { name, description, isPublic } = req.body;
 
   if (typeof name !== 'string' || name.length === 0 || name.length > 100) {
     return res.status(400).json({
@@ -97,34 +152,12 @@ router.post('/', authenticate, async (req, res, next) => {
     });
   }
 
-  if (
-    description !== undefined &&
-    description !== null &&
-    typeof description !== 'string'
-  ) {
-    return res.status(400).json({
-      error: {
-        code: 'VALIDATION_ERROR',
-        message: 'description must be a string.',
-      },
-    });
-  }
-
-  if (isPublic !== undefined && typeof isPublic !== 'boolean') {
-    return res.status(400).json({
-      error: {
-        code: 'VALIDATION_ERROR',
-        message: 'isPublic must be a boolean.',
-      },
-    });
-  }
-
   try {
     const list = await createList({
       ownerId: req.user.id,
-      name,
-      description: description ?? null,
-      isPublic: isPublic ?? false,
+      name: name,
+      description: description !== undefined ? description : null,
+      isPublic: isPublic !== undefined ? isPublic : false,
     });
     return res.status(201).json(list);
   } catch (error) {
@@ -134,7 +167,6 @@ router.post('/', authenticate, async (req, res, next) => {
 
 /**
  * GET /api/v1/lists/:id
- * Fetch a single list with its movies (FR-19).
  */
 router.get('/:id', optionalAuthenticate, async (req, res, next) => {
   const id = Number(req.params.id);
@@ -150,9 +182,9 @@ router.get('/:id', optionalAuthenticate, async (req, res, next) => {
 
   try {
     const list = await findListById(id);
+    const userId = req.user && req.user.id ? req.user.id : null;
 
-    // BR-3 : Une liste privée est traitée comme inexistante (404) pour les autres
-    if (!list || (!list.isPublic && list.ownerId !== req.user?.id)) {
+    if (!list || (!list.isPublic && list.ownerId !== userId)) {
       return res.status(404).json({
         error: { code: 'LIST_NOT_FOUND', message: 'This list does not exist.' },
       });
@@ -166,12 +198,9 @@ router.get('/:id', optionalAuthenticate, async (req, res, next) => {
 
 /**
  * PATCH /api/v1/lists/:id
- * Edit a list (FR-16)
  */
 router.patch('/:id', authenticate, async (req, res, next) => {
   const id = Number(req.params.id);
-  const body = req.body;
-  const allowedFields = new Set(['name', 'description', 'isPublic']);
 
   if (!Number.isSafeInteger(id) || id <= 0) {
     return res.status(400).json({
@@ -182,21 +211,9 @@ router.patch('/:id', authenticate, async (req, res, next) => {
     });
   }
 
-  if (
-    !body ||
-    typeof body !== 'object' ||
-    Array.isArray(body) ||
-    Object.keys(body).some((key) => !allowedFields.has(key))
-  ) {
-    return res.status(400).json({
-      error: {
-        code: 'VALIDATION_ERROR',
-        message: 'The request body is invalid.',
-      },
-    });
-  }
+  if (!validateBaseListBody(req, res)) return;
 
-  const { name, description, isPublic } = body;
+  const { name, description, isPublic } = req.body;
 
   if (
     name !== undefined &&
@@ -210,50 +227,15 @@ router.patch('/:id', authenticate, async (req, res, next) => {
     });
   }
 
-  if (
-    description !== undefined &&
-    description !== null &&
-    typeof description !== 'string'
-  ) {
-    return res.status(400).json({
-      error: {
-        code: 'VALIDATION_ERROR',
-        message: 'description must be a string.',
-      },
-    });
-  }
-
-  if (isPublic !== undefined && typeof isPublic !== 'boolean') {
-    return res.status(400).json({
-      error: {
-        code: 'VALIDATION_ERROR',
-        message: 'isPublic must be a boolean.',
-      },
-    });
-  }
-
   try {
     const list = await findListById(id);
 
-    if (!list || (!list.isPublic && list.ownerId !== req.user.id)) {
-      return res.status(404).json({
-        error: { code: 'LIST_NOT_FOUND', message: 'This list does not exist.' },
-      });
-    }
-
-    if (list.ownerId !== req.user.id) {
-      return res.status(403).json({
-        error: {
-          code: 'FORBIDDEN',
-          message: "Only the list's owner may edit it.",
-        },
-      });
-    }
+    if (!checkListAccess(res, list, req.user.id, 'edit')) return;
 
     const updatedList = await updateList(id, {
-      name: name ?? list.name,
+      name: name !== undefined ? name : list.name,
       description: description !== undefined ? description : list.description,
-      isPublic: isPublic ?? list.isPublic,
+      isPublic: isPublic !== undefined ? isPublic : list.isPublic,
     });
 
     return res.status(200).json(updatedList);
@@ -264,7 +246,6 @@ router.patch('/:id', authenticate, async (req, res, next) => {
 
 /**
  * DELETE /api/v1/lists/:id
- * Remove a list (FR-16, FR-21)
  */
 router.delete('/:id', authenticate, async (req, res, next) => {
   const id = Number(req.params.id);
@@ -310,7 +291,6 @@ router.delete('/:id', authenticate, async (req, res, next) => {
 
 /**
  * PUT /api/v1/lists/:id/movies/:movieId
- * Insert a movie into a list (FR-17)
  */
 router.put('/:id/movies/:movieId', authenticate, async (req, res, next) => {
   const listId = Number(req.params.id);
@@ -333,20 +313,7 @@ router.put('/:id/movies/:movieId', authenticate, async (req, res, next) => {
   try {
     const list = await findListById(listId);
 
-    if (!list || (!list.isPublic && list.ownerId !== req.user.id)) {
-      return res.status(404).json({
-        error: { code: 'LIST_NOT_FOUND', message: 'This list does not exist.' },
-      });
-    }
-
-    if (list.ownerId !== req.user.id) {
-      return res.status(403).json({
-        error: {
-          code: 'FORBIDDEN',
-          message: "Only the list's owner may change it.",
-        },
-      });
-    }
+    if (!checkListAccess(res, list, req.user.id, 'change')) return;
 
     const movie = await findMovieById(movieId);
     if (!movie) {
@@ -360,7 +327,6 @@ router.put('/:id/movies/:movieId', authenticate, async (req, res, next) => {
 
     await addMovieToList(listId, movieId);
 
-    // Récupérer la liste à jour
     const updatedList = await findListById(listId);
     return res.status(201).json(updatedList);
   } catch (error) {
@@ -378,7 +344,6 @@ router.put('/:id/movies/:movieId', authenticate, async (req, res, next) => {
 
 /**
  * DELETE /api/v1/lists/:id/movies/:movieId
- * Take a movie out of a list (FR-17)
  */
 router.delete('/:id/movies/:movieId', authenticate, async (req, res, next) => {
   const listId = Number(req.params.id);
@@ -401,20 +366,7 @@ router.delete('/:id/movies/:movieId', authenticate, async (req, res, next) => {
   try {
     const list = await findListById(listId);
 
-    if (!list || (!list.isPublic && list.ownerId !== req.user.id)) {
-      return res.status(404).json({
-        error: { code: 'LIST_NOT_FOUND', message: 'This list does not exist.' },
-      });
-    }
-
-    if (list.ownerId !== req.user.id) {
-      return res.status(403).json({
-        error: {
-          code: 'FORBIDDEN',
-          message: "Only the list's owner may change it.",
-        },
-      });
-    }
+    if (!checkListAccess(res, list, req.user.id, 'change')) return;
 
     const removed = await removeMovieFromList(listId, movieId);
 
