@@ -1,16 +1,18 @@
 import { verifyAccessToken } from './token.js';
 
-export function authenticate(req, res, next) {
+/**
+ * Reads the user from the "Authorization: Bearer <token>" header.
+ *
+ * @param {object} req
+ * @returns {{ id: number, role: string }|null} null when the token is absent,
+ *   invalid or expired
+ */
+function readUser(req) {
   const authorization = req.get('authorization');
   const match = authorization?.match(/^Bearer\s+(\S+)$/i);
 
   if (!match) {
-    return res.status(401).json({
-      error: {
-        code: 'UNAUTHORIZED',
-        message: 'The token is absent, invalid or expired.',
-      },
-    });
+    return null;
   }
 
   try {
@@ -22,12 +24,19 @@ export function authenticate(req, res, next) {
       id <= 0 ||
       !['user', 'admin'].includes(claims.role)
     ) {
-      throw new Error('Invalid token claims');
+      return null;
     }
 
-    req.user = { id, role: claims.role };
-    return next();
+    return { id, role: claims.role };
   } catch {
+    return null;
+  }
+}
+
+export function authenticate(req, res, next) {
+  const user = readUser(req);
+
+  if (!user) {
     return res.status(401).json({
       error: {
         code: 'UNAUTHORIZED',
@@ -35,4 +44,21 @@ export function authenticate(req, res, next) {
       },
     });
   }
+
+  req.user = user;
+  return next();
+}
+
+/**
+ * Like authenticate, for routes that visitors may call too: a valid token
+ * fills req.user, and a missing or invalid one leaves the request anonymous.
+ */
+export function optionalAuthenticate(req, res, next) {
+  const user = readUser(req);
+
+  if (user) {
+    req.user = user;
+  }
+
+  return next();
 }

@@ -6,8 +6,9 @@ import {
   updateUser,
   deleteUserById,
 } from './user-repository.js';
-import { authenticate } from '../auth/authenticate.js';
+import { authenticate, optionalAuthenticate } from '../auth/authenticate.js';
 import { hashPassword, verifyPassword } from '../auth/password.js';
+import { findListsByOwnerId } from '../lists/list-repository.js';
 import { findReviewsByUserId } from '../reviews/review-repository.js';
 import {
   isValidEmail,
@@ -212,11 +213,12 @@ router.get('/:id', async (req, res, next) => {
 });
 
 /**
- * GET /api/v1/users/:id/reviews
- * Browse the reviews written by a user, newest first (FR-13).
- * Public route — no authentication required.
+ * Prepares the routes that page through what a user owns, such as their
+ * reviews or lists. Sends 400 when the id or the paging parameters are
+ * invalid and 404 when the user does not exist; otherwise sets
+ * req.ownerId and req.pagination.
  */
-router.get('/:id/reviews', async (req, res, next) => {
+async function loadOwnerPage(req, res, next) {
   const id = parsePositiveId(req.params.id);
 
   if (id === null) {
@@ -251,12 +253,55 @@ router.get('/:id/reviews', async (req, res, next) => {
       });
     }
 
-    const { page, limit } = pagination;
-    const { data, total } = await findReviewsByUserId(id, page, limit);
+    req.ownerId = id;
+    req.pagination = pagination;
+    return next();
+  } catch (error) {
+    return next(error);
+  }
+}
+
+/**
+ * GET /api/v1/users/:id/reviews
+ * Browse the reviews written by a user, newest first (FR-13).
+ * Public route — no authentication required.
+ */
+router.get('/:id/reviews', loadOwnerPage, async (req, res, next) => {
+  const { page, limit } = req.pagination;
+
+  try {
+    const { data, total } = await findReviewsByUserId(req.ownerId, page, limit);
     return res.status(200).json({ data, page, limit, total });
   } catch (error) {
     return next(error);
   }
 });
+
+/**
+ * GET /api/v1/users/:id/lists
+ * Browse a user's lists, newest first (FR-20). Everyone gets the public
+ * lists; the user's own token also brings their private lists (FR-19).
+ */
+router.get(
+  '/:id/lists',
+  optionalAuthenticate,
+  loadOwnerPage,
+  async (req, res, next) => {
+    const { page, limit } = req.pagination;
+    const isOwner = req.user?.id === req.ownerId;
+
+    try {
+      const { data, total } = await findListsByOwnerId(
+        req.ownerId,
+        isOwner,
+        page,
+        limit
+      );
+      return res.status(200).json({ data, page, limit, total });
+    } catch (error) {
+      return next(error);
+    }
+  }
+);
 
 export default router;

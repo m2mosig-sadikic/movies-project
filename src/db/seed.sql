@@ -1,6 +1,7 @@
 -- Sample data for local development (NFR-20), loaded by docker compose
 -- right after schema.sql. It creates the first admin (NFR-7), four users,
--- twelve movies and their reviews. Running it a second time adds nothing.
+-- twelve movies, their reviews and four lists. Running it a second time
+-- adds nothing.
 --
 -- Demo accounts (log in with the username or the email):
 --   admin                          password: filmlog-admin-2026 (role admin)
@@ -123,5 +124,41 @@ FROM (
 JOIN users u ON u.username = v.username
 JOIN movies m ON m.title = v.title
 ON CONFLICT (user_id, movie_id) DO NOTHING;
+
+-- Lists. A list is skipped when its owner already has one with that name.
+-- "To watch again" is private, so only alice sees it (FR-19, BR-3).
+INSERT INTO lists (owner_id, name, description, is_public)
+SELECT u.id, v.name, v.description, v.is_public
+FROM (
+  VALUES
+    ('alice', 'Animated favourites',
+     'For anyone who still thinks animation is only for children.', TRUE),
+    ('alice', 'To watch again', NULL, FALSE),
+    ('bruno', 'Crime classics', 'Families, hitmen and long dinners.', TRUE),
+    ('chloe', 'Feel-good evenings', 'For a quiet Sunday night.', TRUE)
+) AS v (username, name, description, is_public)
+JOIN users u ON u.username = v.username
+WHERE NOT EXISTS (
+  SELECT 1 FROM lists l WHERE l.owner_id = u.id AND l.name = v.name
+);
+
+-- The movies of each list, found by owner, list name and movie title.
+INSERT INTO list_movies (list_id, movie_id)
+SELECT l.id, m.id
+FROM (
+  VALUES
+    ('alice', 'Animated favourites', 'Spirited Away'),
+    ('alice', 'To watch again', 'Inception'),
+    ('alice', 'To watch again', 'Parasite'),
+    ('bruno', 'Crime classics', 'The Godfather'),
+    ('bruno', 'Crime classics', 'Pulp Fiction'),
+    ('chloe', 'Feel-good evenings', 'Amélie'),
+    ('chloe', 'Feel-good evenings', 'The Intouchables'),
+    ('chloe', 'Feel-good evenings', 'La La Land')
+) AS v (username, list_name, title)
+JOIN users u ON u.username = v.username
+JOIN lists l ON l.owner_id = u.id AND l.name = v.list_name
+JOIN movies m ON m.title = v.title
+ON CONFLICT DO NOTHING;
 
 COMMIT;
