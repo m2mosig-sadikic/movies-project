@@ -1,6 +1,5 @@
 import { Router } from 'express';
-import { authenticate } from '../auth/authenticate.js';
-import { verifyAccessToken } from '../auth/token.js';
+import { authenticate, optionalAuthenticate } from '../auth/authenticate.js';
 import {
   findPublicLists,
   createList,
@@ -13,24 +12,6 @@ import {
 import { findMovieById } from '../movies/movie-repository.js';
 
 const router = Router();
-
-/**
- * Middleware d'authentification optionnelle pour GET /lists/:id.
- */
-function optionalAuthenticate(req, res, next) {
-  const authorization = req.get('authorization');
-  const match = authorization ? authorization.match(/^Bearer\s+(\S+)$/i) : null;
-
-  if (match) {
-    try {
-      const claims = verifyAccessToken(match[1]);
-      req.user = { id: Number(claims.sub), role: claims.role };
-    } catch {
-      // Ignorer l'erreur, l'utilisateur sera traité comme un visiteur non authentifié
-    }
-  }
-  return next();
-}
 
 // ============================================================================
 // HELPERS POUR REDUIRE LA DUPLICATION SONARQUBE (Syntaxe classique)

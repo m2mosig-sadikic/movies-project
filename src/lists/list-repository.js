@@ -55,6 +55,39 @@ export async function findPublicLists(page = 1, limit = 20) {
 }
 
 /**
+ * Récupère une page des listes d'un utilisateur, les plus récentes d'abord (FR-20).
+ * Les listes privées ne sont incluses que si includePrivate vaut true,
+ * c'est-à-dire quand le propriétaire lui-même fait la demande (FR-19).
+ *
+ * @param {number} ownerId
+ * @param {boolean} includePrivate
+ * @param {number} page
+ * @param {number} limit
+ * @returns {Promise<{ data: object[], total: number }>}
+ */
+export async function findListsByOwnerId(ownerId, includePrivate, page, limit) {
+  const countResult = await pool.query(
+    `SELECT COUNT(*)::INTEGER AS total
+     FROM lists
+     WHERE owner_id = $1 AND (is_public OR $2)`,
+    [ownerId, includePrivate]
+  );
+
+  const result = await pool.query(
+    `SELECT
+       id, owner_id AS "ownerId", name, description,
+       is_public AS "isPublic", created_at AS "createdAt", updated_at AS "updatedAt"
+     FROM lists
+     WHERE owner_id = $1 AND (is_public OR $2)
+     ORDER BY created_at DESC, id DESC
+     LIMIT $3 OFFSET $4`,
+    [ownerId, includePrivate, limit, (page - 1) * limit]
+  );
+
+  return { data: result.rows, total: countResult.rows[0].total };
+}
+
+/**
  * Crée une nouvelle liste pour un utilisateur (FR-15).
  *
  * @param {object} input
