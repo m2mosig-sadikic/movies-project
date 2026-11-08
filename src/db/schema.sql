@@ -27,7 +27,9 @@ CREATE TABLE IF NOT EXISTS reviews (
   id INTEGER GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
   user_id INTEGER NOT NULL REFERENCES users (id) ON DELETE CASCADE,
   movie_id INTEGER NOT NULL REFERENCES movies (id) ON DELETE CASCADE,
-  rating NUMERIC(2, 1) NOT NULL CHECK (rating >= 0.5 AND rating <= 5.0),
+  -- From 0.5 to 5, in 0.5 steps, as in the ReviewInput schema.
+  rating NUMERIC(2, 1) NOT NULL
+    CHECK (rating >= 0.5 AND rating <= 5.0 AND MOD(rating, 0.5) = 0),
   text TEXT CHECK (CHAR_LENGTH(text) <= 5000),
   watched_on DATE,
   created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),

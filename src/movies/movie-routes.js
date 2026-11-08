@@ -6,9 +6,12 @@ import {
   findMovies,
   updateMovie,
   deleteMovieById,
-  findReviewsByMovieId,
-  createReview,
 } from './movie-repository.js';
+import {
+  createReview,
+  findReviewsByMovieId,
+} from '../reviews/review-repository.js';
+import { validateReviewInput } from '../reviews/review-validation.js';
 
 const router = Router();
 
@@ -363,9 +366,6 @@ router.get('/:id/reviews', async (req, res, next) => {
   }
 });
 
-/** @type {Set<string>} */
-const ALLOWED_REVIEW_FIELDS = new Set(['rating', 'text', 'watchedOn']);
-
 /**
  * POST /api/v1/movies/:id/reviews
  * Post a review for a movie (FR-11, BR-1).
@@ -383,57 +383,16 @@ router.post('/:id/reviews', authenticate, async (req, res, next) => {
     });
   }
 
-  const body = req.body;
+  // rating is mandatory; text and watchedOn are optional (ReviewInput)
+  const validationError = validateReviewInput(req.body);
 
-  if (
-    !body ||
-    typeof body !== 'object' ||
-    Array.isArray(body) ||
-    Object.keys(body).some((key) => !ALLOWED_REVIEW_FIELDS.has(key))
-  ) {
+  if (validationError) {
     return res.status(400).json({
-      error: {
-        code: 'VALIDATION_ERROR',
-        message: 'The request body is invalid.',
-      },
+      error: { code: 'VALIDATION_ERROR', message: validationError },
     });
   }
 
-  const { rating, text, watchedOn } = body;
-
-  // rating is mandatory; must be 0.5 to 5 in 0.5 steps (BR-1, ReviewInput)
-  if (
-    rating === undefined ||
-    typeof rating !== 'number' ||
-    rating < 0.5 ||
-    rating > 5 ||
-    (rating * 2) % 1 !== 0
-  ) {
-    return res.status(400).json({
-      error: {
-        code: 'VALIDATION_ERROR',
-        message: 'rating must be a value from 0.5 to 5, in 0.5 steps.',
-      },
-    });
-  }
-
-  if (text !== undefined && text !== null && typeof text !== 'string') {
-    return res.status(400).json({
-      error: {
-        code: 'VALIDATION_ERROR',
-        message: 'text must be a string.',
-      },
-    });
-  }
-
-  if (text !== undefined && text !== null && text.length > 5000) {
-    return res.status(400).json({
-      error: {
-        code: 'VALIDATION_ERROR',
-        message: 'text must not exceed 5000 characters.',
-      },
-    });
-  }
+  const { rating, text, watchedOn } = req.body;
 
   try {
     // Verify the movie exists before creating a review

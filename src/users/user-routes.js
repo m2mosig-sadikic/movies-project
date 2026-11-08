@@ -8,7 +8,12 @@ import {
 } from './user-repository.js';
 import { authenticate } from '../auth/authenticate.js';
 import { hashPassword, verifyPassword } from '../auth/password.js';
-import { isValidEmail } from '../validation.js';
+import { findReviewsByUserId } from '../reviews/review-repository.js';
+import {
+  isValidEmail,
+  parsePagination,
+  parsePositiveId,
+} from '../validation.js';
 
 const router = Router();
 
@@ -201,6 +206,54 @@ router.get('/:id', async (req, res, next) => {
     }
 
     return res.status(200).json(user);
+  } catch (error) {
+    return next(error);
+  }
+});
+
+/**
+ * GET /api/v1/users/:id/reviews
+ * Browse the reviews written by a user, newest first (FR-13).
+ * Public route — no authentication required.
+ */
+router.get('/:id/reviews', async (req, res, next) => {
+  const id = parsePositiveId(req.params.id);
+
+  if (id === null) {
+    return res.status(400).json({
+      error: {
+        code: 'VALIDATION_ERROR',
+        message: 'id must be a positive integer.',
+      },
+    });
+  }
+
+  const pagination = parsePagination(req.query);
+
+  if (!pagination) {
+    return res.status(400).json({
+      error: {
+        code: 'VALIDATION_ERROR',
+        message: 'One or more query parameters are invalid.',
+      },
+    });
+  }
+
+  try {
+    const user = await findPublicUserById(id);
+
+    if (!user) {
+      return res.status(404).json({
+        error: {
+          code: 'USER_NOT_FOUND',
+          message: 'This user does not exist.',
+        },
+      });
+    }
+
+    const { page, limit } = pagination;
+    const { data, total } = await findReviewsByUserId(id, page, limit);
+    return res.status(200).json({ data, page, limit, total });
   } catch (error) {
     return next(error);
   }

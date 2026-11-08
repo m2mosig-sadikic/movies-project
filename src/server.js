@@ -3,6 +3,7 @@ import authRouter from './auth/auth-routes.js';
 import userRouter from './users/user-routes.js';
 import movieRouter from './movies/movie-routes.js';
 import listRouter from './lists/list-routes.js';
+import reviewRouter from './reviews/review-routes.js';
 
 export function createApp() {
   const app = express();
@@ -17,6 +18,7 @@ export function createApp() {
   app.use('/api/v1/users', userRouter);
   app.use('/api/v1/movies', movieRouter);
   app.use('/api/v1/lists', listRouter);
+  app.use('/api/v1/reviews', reviewRouter);
 
   app.use((error, req, res, next) => {
     if (res.headersSent) {
