@@ -15,7 +15,7 @@ const REVIEW_COLUMNS = `
 `;
 
 /**
- * Returns one page of reviews, newest first, with the total count (NFR-10).
+ * Returns one page of reviews, newest first, with the total count.
  *
  * @param {'movie_id'|'user_id'} column - column to filter on, never user input
  * @param {number} value
@@ -57,7 +57,7 @@ export async function findReviewById(id) {
 }
 
 /**
- * Returns a page of the reviews of a movie, newest first (FR-10).
+ * Returns a page of the reviews of a movie, newest first.
  *
  * @param {number} movieId
  * @param {number} page
@@ -69,7 +69,7 @@ export function findReviewsByMovieId(movieId, page, limit) {
 }
 
 /**
- * Returns a page of the reviews written by a user, newest first (FR-13).
+ * Returns a page of the reviews written by a user, newest first.
  *
  * @param {number} userId
  * @param {number} page
@@ -81,7 +81,7 @@ export function findReviewsByUserId(userId, page, limit) {
 }
 
 /**
- * Inserts a new review for a movie (FR-11, BR-1).
+ * Inserts a new review for a movie.
  * Throws a PostgreSQL unique-violation error (code 23505) when the user
  * has already reviewed this movie.
  *
@@ -106,7 +106,7 @@ export async function createReview({
 }
 
 /**
- * Replaces the editable fields of a review (FR-12).
+ * Replaces the editable fields of a review.
  * Returns null when no review has the given id.
  *
  * @param {number} id
@@ -126,7 +126,7 @@ export async function updateReview(id, { rating, text, watchedOn }) {
 }
 
 /**
- * Deletes a review by id (FR-12, FR-14).
+ * Deletes a review by id.
  * Returns false when no review has the given id.
  *
  * @param {number} id

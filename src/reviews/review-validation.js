@@ -66,7 +66,7 @@ function isValidWatchedOn(watchedOn) {
 }
 
 /**
- * Checks the fields shared by ReviewInput and ReviewUpdate (NFR-4).
+ * Checks the fields shared by ReviewInput and ReviewUpdate.
  *
  * @param {unknown} body
  * @returns {string|null} an error message, or null when the body is valid
@@ -95,7 +95,7 @@ function validateReviewFields(body) {
 }
 
 /**
- * Validates the body of POST /movies/:id/reviews (FR-11).
+ * Validates the body of POST /movies/:id/reviews.
  * rating is mandatory, text and watchedOn are optional.
  *
  * @param {unknown} body
@@ -112,7 +112,7 @@ export function validateReviewInput(body) {
 }
 
 /**
- * Validates the body of PATCH /reviews/:id (FR-12).
+ * Validates the body of PATCH /reviews/:id.
  * Every field is optional; only the fields sent are changed.
  *
  * @param {unknown} body

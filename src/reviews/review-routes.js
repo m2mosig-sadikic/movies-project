@@ -57,7 +57,7 @@ async function loadReview(req, res, next) {
 }
 
 /**
- * Rejects a body that does not match the ReviewUpdate schema (NFR-4).
+ * Rejects a body that does not match the ReviewUpdate schema.
  */
 function checkReviewUpdate(req, res, next) {
   const validationError = validateReviewUpdate(req.body);
@@ -80,8 +80,8 @@ router.get('/:id', loadReview, (req, res) => {
 
 /**
  * PATCH /api/v1/reviews/:id
- * Edit a review; only the fields sent are changed (FR-12).
- * Only the author may edit it, admins included (BR-2).
+ * Edit a review; only the fields sent are changed.
+ * Only the author may edit it, admins included.
  */
 router.patch(
   '/:id',
@@ -118,8 +118,8 @@ router.patch(
 
 /**
  * DELETE /api/v1/reviews/:id
- * Remove a review (FR-12, FR-14).
- * Allowed to the review's author and to admins (BR-2).
+ * Remove a review.
+ * Allowed to the review's author and to admins.
  */
 router.delete('/:id', authenticate, loadReview, async (req, res, next) => {
   const isAuthor = req.review.userId === req.user.id;

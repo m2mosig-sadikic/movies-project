@@ -80,7 +80,7 @@ function validateMovieFieldValues(body) {
 }
 
 /**
- * Validates a movie input body against the spec (FR-9, NFR-4).
+ * Validates a movie input body against the spec.
  * Returns an error message string if invalid, null if valid.
  *
  * @param {object} body
@@ -122,7 +122,7 @@ function requireAdmin(req, res, next) {
 
 /**
  * GET /api/v1/movies
- * Browse, search, filter and sort movies (FR-5, FR-6, FR-7).
+ * Browse, search, filter and sort movies.
  * Public route — no authentication required.
  */
 router.get('/', async (req, res, next) => {
@@ -176,7 +176,7 @@ router.get('/', async (req, res, next) => {
 
 /**
  * POST /api/v1/movies
- * Add a new movie to the catalog (FR-9).
+ * Add a new movie to the catalog.
  * Restricted to admins.
  */
 router.post('/', authenticate, requireAdmin, async (req, res, next) => {
@@ -199,7 +199,7 @@ router.post('/', authenticate, requireAdmin, async (req, res, next) => {
 
 /**
  * GET /api/v1/movies/:id
- * Fetch a single movie with its averageRating and reviewCount (FR-8).
+ * Fetch a single movie with its averageRating and reviewCount.
  * Public route.
  */
 router.get('/:id', async (req, res, next) => {
@@ -234,7 +234,7 @@ router.get('/:id', async (req, res, next) => {
 
 /**
  * PUT /api/v1/movies/:id
- * Fully replace a movie (FR-9).
+ * Fully replace a movie.
  * Restricted to admins.
  */
 router.put('/:id', authenticate, requireAdmin, async (req, res, next) => {
@@ -278,7 +278,7 @@ router.put('/:id', authenticate, requireAdmin, async (req, res, next) => {
 
 /**
  * DELETE /api/v1/movies/:id
- * Remove a movie and its reviews from every list (FR-9).
+ * Remove a movie and its reviews from every list.
  * Restricted to admins.
  */
 router.delete('/:id', authenticate, requireAdmin, async (req, res, next) => {
@@ -313,7 +313,7 @@ router.delete('/:id', authenticate, requireAdmin, async (req, res, next) => {
 
 /**
  * GET /api/v1/movies/:id/reviews
- * Browse the reviews of a movie, newest first (FR-10).
+ * Browse the reviews of a movie, newest first.
  * Public route — no authentication required.
  */
 router.get('/:id/reviews', async (req, res, next) => {
@@ -368,7 +368,7 @@ router.get('/:id/reviews', async (req, res, next) => {
 
 /**
  * POST /api/v1/movies/:id/reviews
- * Post a review for a movie (FR-11, BR-1).
+ * Post a review for a movie.
  * Requires authentication — visitors cannot write reviews.
  */
 router.post('/:id/reviews', authenticate, async (req, res, next) => {
@@ -417,7 +417,7 @@ router.post('/:id/reviews', authenticate, async (req, res, next) => {
 
     return res.status(201).json(review);
   } catch (error) {
-    // Unique constraint violation — user already reviewed this movie (BR-1)
+    // Unique constraint violation — user already reviewed this movie
     if (error.code === '23505') {
       return res.status(409).json({
         error: {

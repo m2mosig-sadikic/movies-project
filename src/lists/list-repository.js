@@ -25,7 +25,7 @@ function listMoviesSelect() {
 }
 
 /**
- * Récupère une liste publique paginée (FR-18).
+ * Récupère une liste publique paginée.
  * Ne renvoie que les informations de base de la liste (ListSummary), pas les films.
  *
  * @param {number} page
@@ -55,9 +55,9 @@ export async function findPublicLists(page = 1, limit = 20) {
 }
 
 /**
- * Récupère une page des listes d'un utilisateur, les plus récentes d'abord (FR-20).
+ * Récupère une page des listes d'un utilisateur, les plus récentes d'abord.
  * Les listes privées ne sont incluses que si includePrivate vaut true,
- * c'est-à-dire quand le propriétaire lui-même fait la demande (FR-19).
+ * c'est-à-dire quand le propriétaire lui-même fait la demande.
  *
  * @param {number} ownerId
  * @param {boolean} includePrivate
@@ -88,7 +88,7 @@ export async function findListsByOwnerId(ownerId, includePrivate, page, limit) {
 }
 
 /**
- * Crée une nouvelle liste pour un utilisateur (FR-15).
+ * Crée une nouvelle liste pour un utilisateur.
  *
  * @param {object} input
  * @returns {Promise<object>} La liste créée (avec un tableau movies vide)
@@ -114,7 +114,7 @@ export async function createList({
 }
 
 /**
- * Récupère une liste spécifique par son ID, en incluant tous ses films (FR-19, FR-20).
+ * Récupère une liste spécifique par son ID, en incluant tous ses films.
  *
  * @param {number} id
  * @returns {Promise<object|null>}
@@ -147,7 +147,7 @@ export async function findListById(id) {
 }
 
 /**
- * Met à jour les métadonnées d'une liste existante (FR-16).
+ * Met à jour les métadonnées d'une liste existante.
  * Seul le propriétaire aura le droit d'appeler ça (vérifié dans le routeur).
  *
  * @param {number} id
@@ -173,7 +173,7 @@ export async function updateList(id, { name, description, isPublic }) {
 
 /**
  * Supprime une liste. Les entrées dans list_movies sont supprimées
- * automatiquement grâce au "ON DELETE CASCADE" dans le schéma SQL (FR-16, FR-21).
+ * automatiquement grâce au "ON DELETE CASCADE" dans le schéma SQL.
  *
  * @param {number} id
  * @returns {Promise<boolean>}
@@ -184,9 +184,9 @@ export async function deleteListById(id) {
 }
 
 /**
- * Ajoute un film à la fin d'une liste (FR-17).
+ * Ajoute un film à la fin d'une liste.
  * Si le film y est déjà, PostgreSQL renverra une erreur de contrainte unique (code 23505),
- * qui sera interceptée dans le routeur pour renvoyer une erreur 409 (BR-5).
+ * qui sera interceptée dans le routeur pour renvoyer une erreur 409.
  *
  * @param {number} listId
  * @param {number} movieId
@@ -205,7 +205,7 @@ export async function addMovieToList(listId, movieId) {
 }
 
 /**
- * Retire un film d'une liste (FR-17).
+ * Retire un film d'une liste.
  *
  * @param {number} listId
  * @param {number} movieId
