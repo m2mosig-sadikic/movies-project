@@ -3,6 +3,7 @@ stages:
   - test
   - coverage
   - sonarqube
+  - mutation
   - build
   - release
 
@@ -142,6 +143,21 @@ sonarqube-check:
     - if: $CI_PIPELINE_SOURCE == 'merge_request_event'
     - if: $CI_COMMIT_BRANCH == 'develop'
     - if: $CI_COMMIT_BRANCH == 'main'
+
+# ── MUTATION TESTING (Stryker) ────────────────────────────────────────────────
+mutation:
+  stage: mutation
+  image: node:22
+  variables:
+    NODE_ENV: test
+  script:
+    - npm ci
+    - npm run mutation
+  allow_failure: true
+  only:
+    - merge_requests
+    - develop
+    - main
 
 # ── BUILD DOCKER → artifact ───────────────────────────────────────────────────
 build-docker:
