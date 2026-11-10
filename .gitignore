@@ -7,3 +7,7 @@ coverage/
 # Stryker
 .stryker-tmp/
 reports/
+
+# Stryker
+.stryker-tmp/
+reports/
