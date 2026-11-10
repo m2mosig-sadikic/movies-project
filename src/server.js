@@ -37,7 +37,7 @@ export function createApp() {
       '/api/v1/auth',
       rateLimit({
         windowMs: 15 * 60 * 1000,
-        max: parseInt(process.env.RATE_LIMIT_AUTH ?? '10'),
+        max: Number.parseInt(process.env.RATE_LIMIT_AUTH ?? '10'),
         standardHeaders: true,
         legacyHeaders: false,
       })
@@ -47,7 +47,7 @@ export function createApp() {
     app.use(
       rateLimit({
         windowMs: 15 * 60 * 1000,
-        max: parseInt(process.env.RATE_LIMIT_GENERAL ?? '300'),
+        max: Number.parseInt(process.env.RATE_LIMIT_GENERAL ?? '300'),
         standardHeaders: true,
         legacyHeaders: false,
       })
