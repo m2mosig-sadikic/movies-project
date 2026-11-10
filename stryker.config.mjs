@@ -5,11 +5,7 @@ export default {
     spec: 'test/unit/**/*.test.js',
     timeout: 10000,
   },
-  mutate: [
-    'src/**/*.js',
-    '!src/server.js',
-    '!src/db/**',
-  ],
+  mutate: ['src/**/*.js', '!src/server.js', '!src/db/**'],
   coverageAnalysis: 'perTest',
   reporters: ['html', 'progress'],
   htmlReporter: { fileName: 'reports/mutation/index.html' },
