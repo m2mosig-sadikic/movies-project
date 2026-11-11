@@ -1,8 +1,8 @@
 import { pool } from '../db/pool.js';
 
 /**
- * Helper qui construit la clause SELECT et la jointure pour récupérer
- * les films appartenant à une liste, tout en calculant leur note moyenne.
+ * Helper that builds the SELECT clause and the JOIN to fetch
+ * the movies belonging to a list, while calculating their average rating.
  *
  * @returns {string} SQL fragment
  */
@@ -25,21 +25,21 @@ function listMoviesSelect() {
 }
 
 /**
- * Récupère une liste publique paginée (FR-18).
- * Ne renvoie que les informations de base de la liste (ListSummary), pas les films.
+ * Fetches a paginated public list (FR-18).
+ * Returns only the basic information of the list (ListSummary), not the movies.
  *
  * @param {number} page
  * @param {number} limit
  * @returns {Promise<{ data: object[], total: number }>}
  */
 export async function findPublicLists(page = 1, limit = 20) {
-  // Compter le total pour la pagination
+  // Count the total for pagination
   const countResult = await pool.query(
     'SELECT COUNT(*)::INTEGER AS total FROM lists WHERE is_public = true'
   );
   const total = countResult.rows[0].total;
 
-  // Récupérer la page actuelle
+  // Fetch the current page
   const result = await pool.query(
     `SELECT
        id, owner_id AS "ownerId", name, description,
@@ -55,10 +55,10 @@ export async function findPublicLists(page = 1, limit = 20) {
 }
 
 /**
- * Crée une nouvelle liste pour un utilisateur (FR-15).
+ * Creates a new list for a user (FR-15).
  *
  * @param {object} input
- * @returns {Promise<object>} La liste créée (avec un tableau movies vide)
+ * @returns {Promise<object>} The created list (with an empty movies array)
  */
 export async function createList({
   ownerId,
@@ -76,18 +76,18 @@ export async function createList({
   );
 
   const list = result.rows[0];
-  list.movies = []; // Une liste nouvellement créée est toujours vide
+  list.movies = []; // A newly created list is always empty
   return list;
 }
 
 /**
- * Récupère une liste spécifique par son ID, en incluant tous ses films (FR-19, FR-20).
+ * Fetches a specific list by its ID, including all its movies (FR-19, FR-20).
  *
  * @param {number} id
  * @returns {Promise<object|null>}
  */
 export async function findListById(id) {
-  // 1. Récupérer les métadonnées de la liste
+  // 1. Fetch the list metadata
   const listResult = await pool.query(
     `SELECT
        id, owner_id AS "ownerId", name, description,
@@ -100,7 +100,7 @@ export async function findListById(id) {
   if (listResult.rowCount === 0) return null;
   const list = listResult.rows[0];
 
-  // 2. Récupérer les films de cette liste triés par ordre d'insertion (added_at)
+  // 2. Fetch the movies of this list sorted by insertion order (added_at)
   const moviesResult = await pool.query(
     `${listMoviesSelect()}
      WHERE lm.list_id = $1
@@ -114,8 +114,8 @@ export async function findListById(id) {
 }
 
 /**
- * Met à jour les métadonnées d'une liste existante (FR-16).
- * Seul le propriétaire aura le droit d'appeler ça (vérifié dans le routeur).
+ * Updates the metadata of an existing list (FR-16).
+ * Only the owner is allowed to call this (verified in the router).
  *
  * @param {number} id
  * @param {object} input
@@ -134,13 +134,13 @@ export async function updateList(id, { name, description, isPublic }) {
 
   if (result.rowCount === 0) return null;
 
-  // On repasse par findListById pour renvoyer la liste complète avec ses films
+  // We go back through findListById to return the complete list with its movies
   return findListById(id);
 }
 
 /**
- * Supprime une liste. Les entrées dans list_movies sont supprimées
- * automatiquement grâce au "ON DELETE CASCADE" dans le schéma SQL (FR-16, FR-21).
+ * Deletes a list. The entries in list_movies are deleted
+ * automatically thanks to the "ON DELETE CASCADE" in the SQL schema (FR-16, FR-21).
  *
  * @param {number} id
  * @returns {Promise<boolean>}
@@ -151,20 +151,20 @@ export async function deleteListById(id) {
 }
 
 /**
- * Ajoute un film à la fin d'une liste (FR-17).
- * Si le film y est déjà, PostgreSQL renverra une erreur de contrainte unique (code 23505),
- * qui sera interceptée dans le routeur pour renvoyer une erreur 409 (BR-5).
+ * Adds a movie to the end of a list (FR-17).
+ * If the movie is already there, PostgreSQL will return a unique constraint error (code 23505),
+ * which will be caught in the router to return a 409 error (BR-5).
  *
  * @param {number} listId
  * @param {number} movieId
  */
 export async function addMovieToList(listId, movieId) {
-  // On met à jour le updated_at de la liste principale
+  // We update the updated_at of the main list
   await pool.query('UPDATE lists SET updated_at = NOW() WHERE id = $1', [
     listId,
   ]);
 
-  // On insère le film dans la liste
+  // We insert the movie into the list
   await pool.query(
     `INSERT INTO list_movies (list_id, movie_id) VALUES ($1, $2)`,
     [listId, movieId]
@@ -172,11 +172,11 @@ export async function addMovieToList(listId, movieId) {
 }
 
 /**
- * Retire un film d'une liste (FR-17).
+ * Removes a movie from a list (FR-17).
  *
  * @param {number} listId
  * @param {number} movieId
- * @returns {Promise<boolean>} true si le film a été retiré, false s'il n'était pas dans la liste
+ * @returns {Promise<boolean>} true if the movie was removed, false if it wasn't in the list
  */
 export async function removeMovieFromList(listId, movieId) {
   const result = await pool.query(
@@ -185,7 +185,7 @@ export async function removeMovieFromList(listId, movieId) {
   );
 
   if (result.rowCount > 0) {
-    // Si la suppression a réussi, on met à jour la date de modification de la liste
+    // If the deletion was successful, we update the modification date of the list
     await pool.query('UPDATE lists SET updated_at = NOW() WHERE id = $1', [
       listId,
     ]);

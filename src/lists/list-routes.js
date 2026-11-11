@@ -15,7 +15,7 @@ import { findMovieById } from '../movies/movie-repository.js';
 const router = Router();
 
 /**
- * Middleware d'authentification optionnelle pour GET /lists/:id.
+ * Optional authentication middleware for GET /lists/:id.
  */
 function optionalAuthenticate(req, res, next) {
   const authorization = req.get('authorization');
@@ -26,14 +26,14 @@ function optionalAuthenticate(req, res, next) {
       const claims = verifyAccessToken(match[1]);
       req.user = { id: Number(claims.sub), role: claims.role };
     } catch {
-      // Ignorer l'erreur, l'utilisateur sera traité comme un visiteur non authentifié
+      // Ignore the error, the user will be treated as an unauthenticated visitor
     }
   }
   return next();
 }
 
 // ============================================================================
-// HELPERS POUR REDUIRE LA DUPLICATION SONARQUBE (Syntaxe classique)
+// HELPERS TO REDUCE SONARQUBE DUPLICATION (Classic syntax)
 // ============================================================================
 
 function validateBaseListBody(req, res) {

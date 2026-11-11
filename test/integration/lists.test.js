@@ -278,6 +278,35 @@ describe('PATCH /api/v1/lists/:id', () => {
 
     assertError(response, 403, 'FORBIDDEN');
   });
+
+  it('rejects invalid parameters (NFR-4)', async () => {
+    // 1. Invalid ID parameter
+    const badIdResponse = await request(app)
+      .patch('/api/v1/lists/abc')
+      .set('Authorization', `Bearer ${user1Token}`)
+      .send({ name: 'Valid' });
+    assertError(badIdResponse, 400, 'VALIDATION_ERROR');
+
+    // 2. Invalid body (missing body, not an object, unknown fields)
+    const invalidBodies = [
+      '',
+      [],
+      { unexpectedField: true },
+      { name: '' }, // empty name
+      { name: 'A'.repeat(101) }, // name too long
+      { name: 'Valid', description: 123 }, // description not a string
+      { name: 'Valid', isPublic: 'yes' }, // isPublic not a boolean
+    ];
+
+    for (const body of invalidBodies) {
+      const response = await request(app)
+        .patch(`/api/v1/lists/${listToEdit.id}`)
+        .set('Authorization', `Bearer ${user1Token}`)
+        .send(body);
+
+      assertError(response, 400, 'VALIDATION_ERROR');
+    }
+  });
 });
 
 // ── DELETE /api/v1/lists/:id ─────────────────────────────────────────────────
