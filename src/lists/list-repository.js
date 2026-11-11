@@ -194,3 +194,33 @@ export async function removeMovieFromList(listId, movieId) {
 
   return false;
 }
+
+/**
+ * Returns a page of the lists of a user, newest first.
+ *
+ * @param {number} ownerId
+ * @param {boolean} includePrivate
+ * @param {number} page
+ * @param {number} limit
+ * @returns {Promise<{ data: object[], total: number }>}
+ */
+export async function findListsByOwnerId(ownerId, includePrivate, page, limit) {
+  const countResult = await pool.query(
+    'SELECT COUNT(*)::INTEGER AS total FROM lists WHERE owner_id = $1 AND (is_public OR $2)',
+    [ownerId, includePrivate]
+  );
+  const total = countResult.rows[0].total;
+
+  const result = await pool.query(
+    `SELECT
+       id, owner_id AS "ownerId", name, description,
+       is_public AS "isPublic", created_at AS "createdAt", updated_at AS "updatedAt"
+     FROM lists
+     WHERE owner_id = $1 AND (is_public OR $2)
+     ORDER BY created_at DESC
+     LIMIT $3 OFFSET $4`,
+    [ownerId, includePrivate, limit, (page - 1) * limit]
+  );
+
+  return { data: result.rows, total };
+}

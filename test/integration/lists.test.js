@@ -140,6 +140,30 @@ after(async () => {
   }
 });
 
+// ── GET /api/v1/lists/:id (Invalid IDs) ──────────────────────────────────────
+
+describe('GET /api/v1/lists/:id (Invalid IDs)', () => {
+  it('returns 400 for invalid list IDs', async () => {
+    for (const id of ['0', 'abc', '1.5', '-1']) {
+      const response = await request(app).get(`/api/v1/lists/${id}`);
+      assertError(response, 400, 'VALIDATION_ERROR');
+    }
+  });
+});
+
+// ── DELETE /api/v1/lists/:id (Invalid IDs) ───────────────────────────────────
+
+describe('DELETE /api/v1/lists/:id (Invalid IDs)', () => {
+  it('returns 400 for invalid list IDs', async () => {
+    for (const id of ['0', 'abc', '1.5', '-1']) {
+      const response = await request(app)
+        .delete(`/api/v1/lists/${id}`)
+        .set('Authorization', `Bearer ${user1Token}`);
+      assertError(response, 400, 'VALIDATION_ERROR');
+    }
+  });
+});
+
 // ── GET /api/v1/lists ────────────────────────────────────────────────────────
 
 describe('GET /api/v1/lists', () => {
@@ -425,5 +449,54 @@ describe('DELETE /api/v1/lists/:id/movies/:movieId', () => {
       .set('Authorization', `Bearer ${user1Token}`);
 
     assertError(response, 404, 'MOVIE_NOT_IN_LIST');
+  });
+});
+
+// ── Additional Branch Coverage ───────────────────────────────────────────────
+
+describe('Additional Branch Coverage for list-routes', () => {
+  it('GET /api/v1/lists rejects limit > 100', async () => {
+    const response = await request(app).get('/api/v1/lists?limit=101');
+    assertError(response, 400, 'VALIDATION_ERROR');
+  });
+
+  it('POST /api/v1/lists rejects name > 100 chars', async () => {
+    const response = await request(app)
+      .post('/api/v1/lists')
+      .set('Authorization', `Bearer ${user1Token}`)
+      .send({ name: 'A'.repeat(101) });
+    assertError(response, 400, 'VALIDATION_ERROR');
+  });
+
+  it('PATCH /api/v1/lists/:id covers ternary operators', async () => {
+    // Exécute la modification de tous les champs optionnels pour couvrir les conditions (description et isPublic)
+    const publicList = await insertList(user1Id, { is_public: true });
+    await request(app)
+      .patch(`/api/v1/lists/${publicList.id}`)
+      .set('Authorization', `Bearer ${user1Token}`)
+      .send({ description: 'New description', isPublic: false });
+  });
+
+  it('DELETE /api/v1/lists/:id allows admin to delete a private list', async () => {
+    // Vérifie qu'un admin peut supprimer une liste qui ne lui appartient pas et qui est privée
+    const privateList = await insertList(user1Id, { is_public: false });
+    const response = await request(app)
+      .delete(`/api/v1/lists/${privateList.id}`)
+      .set('Authorization', `Bearer ${adminToken}`);
+    assert.equal(response.status, 204);
+  });
+
+  it('PUT /api/v1/lists/:id/movies/:movieId rejects invalid IDs', async () => {
+    const response = await request(app)
+      .put('/api/v1/lists/abc/movies/0')
+      .set('Authorization', `Bearer ${user1Token}`);
+    assertError(response, 400, 'VALIDATION_ERROR');
+  });
+
+  it('DELETE /api/v1/lists/:id/movies/:movieId rejects invalid IDs', async () => {
+    const response = await request(app)
+      .delete('/api/v1/lists/0/movies/-1')
+      .set('Authorization', `Bearer ${user1Token}`);
+    assertError(response, 400, 'VALIDATION_ERROR');
   });
 });

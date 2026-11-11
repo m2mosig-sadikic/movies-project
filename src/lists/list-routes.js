@@ -1,5 +1,6 @@
 import { Router } from 'express';
-import { authenticate, optionalAuthenticate } from '../auth/authenticate.js';
+import { authenticate } from '../auth/authenticate.js';
+import { verifyAccessToken } from '../auth/token.js';
 import {
   findPublicLists,
   createList,
