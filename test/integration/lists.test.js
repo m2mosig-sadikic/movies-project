@@ -469,16 +469,18 @@ describe('Additional Branch Coverage for list-routes', () => {
   });
 
   it('PATCH /api/v1/lists/:id covers ternary operators', async () => {
-    // Exécute la modification de tous les champs optionnels pour couvrir les conditions (description et isPublic)
     const publicList = await insertList(user1Id, { is_public: true });
-    await request(app)
+    const response = await request(app)
       .patch(`/api/v1/lists/${publicList.id}`)
       .set('Authorization', `Bearer ${user1Token}`)
       .send({ description: 'New description', isPublic: false });
+
+    assert.equal(response.status, 200);
+    assert.equal(response.body.description, 'New description');
+    assert.equal(response.body.isPublic, false);
   });
 
   it('DELETE /api/v1/lists/:id allows admin to delete a private list', async () => {
-    // Vérifie qu'un admin peut supprimer une liste qui ne lui appartient pas et qui est privée
     const privateList = await insertList(user1Id, { is_public: false });
     const response = await request(app)
       .delete(`/api/v1/lists/${privateList.id}`)
