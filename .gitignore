@@ -3,3 +3,11 @@ coverage/
 .sonar/
 .env
 *.log
+
+# Stryker
+.stryker-tmp/
+reports/
+
+# Stryker
+.stryker-tmp/
+reports/

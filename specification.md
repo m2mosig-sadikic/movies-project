@@ -95,19 +95,8 @@ classDiagram
         +username: String
         +email: String
         +passwordHash: String
-        +role: Enum
+        +role: Enum~user|admin~
         +createdAt: DateTime
-    }
-
-    class Review {
-        +id: Integer
-        +rating: Float
-        +text: String
-        +watchedOn: Date
-        +createdAt: DateTime
-        +updatedAt: DateTime
-        +userId: Integer
-        +movieId: Integer
     }
 
     class Movie {
@@ -122,21 +111,38 @@ classDiagram
         +reviewCount: Integer
     }
 
+    class Review {
+        +id: Integer
+        +userId: Integer
+        +movieId: Integer
+        +rating: Numeric
+        +text: String
+        +watchedOn: Date
+        +createdAt: DateTime
+        +updatedAt: DateTime
+    }
+
     class List {
         +id: Integer
+        +ownerId: Integer
         +name: String
         +description: String
         +isPublic: Boolean
         +createdAt: DateTime
         +updatedAt: DateTime
-        +ownerId: Integer
     }
 
-    %% Relations avec cardinalités UML
-    User "1" --> "0..*" Review : writes (max 1/movie)
+    class ListMovie {
+        +listId: Integer
+        +movieId: Integer
+        +addedAt: DateTime
+    }
+
+    User "1" --> "0..*" Review : writes
     User "1" --> "0..*" List : owns
-    Review "0..*" <-- "1" Movie : has
-    List "0..*" <--> "0..*" Movie : contains
+    Movie "1" --> "0..*" Review : receives
+    List "1" --> "0..*" ListMovie : contains
+    Movie "1" --> "0..*" ListMovie : referenced by
 ```
 
 ## 4. Functional requirements

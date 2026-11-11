@@ -6,9 +6,15 @@ import {
   updateUser,
   deleteUserById,
 } from './user-repository.js';
-import { authenticate } from '../auth/authenticate.js';
+import { authenticate, optionalAuthenticate } from '../auth/authenticate.js';
 import { hashPassword, verifyPassword } from '../auth/password.js';
-import { isValidEmail } from '../validation.js';
+import { findListsByOwnerId } from '../lists/list-repository.js';
+import { findReviewsByUserId } from '../reviews/review-repository.js';
+import {
+  isValidEmail,
+  parsePagination,
+  parsePositiveId,
+} from '../validation.js';
 
 const router = Router();
 
@@ -205,5 +211,97 @@ router.get('/:id', async (req, res, next) => {
     return next(error);
   }
 });
+
+/**
+ * Prepares the routes that page through what a user owns, such as their
+ * reviews or lists. Sends 400 when the id or the paging parameters are
+ * invalid and 404 when the user does not exist; otherwise sets
+ * req.ownerId and req.pagination.
+ */
+async function loadOwnerPage(req, res, next) {
+  const id = parsePositiveId(req.params.id);
+
+  if (id === null) {
+    return res.status(400).json({
+      error: {
+        code: 'VALIDATION_ERROR',
+        message: 'id must be a positive integer.',
+      },
+    });
+  }
+
+  const pagination = parsePagination(req.query);
+
+  if (!pagination) {
+    return res.status(400).json({
+      error: {
+        code: 'VALIDATION_ERROR',
+        message: 'One or more query parameters are invalid.',
+      },
+    });
+  }
+
+  try {
+    const user = await findPublicUserById(id);
+
+    if (!user) {
+      return res.status(404).json({
+        error: {
+          code: 'USER_NOT_FOUND',
+          message: 'This user does not exist.',
+        },
+      });
+    }
+
+    req.ownerId = id;
+    req.pagination = pagination;
+    return next();
+  } catch (error) {
+    return next(error);
+  }
+}
+
+/**
+ * GET /api/v1/users/:id/reviews
+ * Browse the reviews written by a user, newest first (FR-13).
+ * Public route — no authentication required.
+ */
+router.get('/:id/reviews', loadOwnerPage, async (req, res, next) => {
+  const { page, limit } = req.pagination;
+
+  try {
+    const { data, total } = await findReviewsByUserId(req.ownerId, page, limit);
+    return res.status(200).json({ data, page, limit, total });
+  } catch (error) {
+    return next(error);
+  }
+});
+
+/**
+ * GET /api/v1/users/:id/lists
+ * Browse a user's lists, newest first (FR-20). Everyone gets the public
+ * lists; the user's own token also brings their private lists (FR-19).
+ */
+router.get(
+  '/:id/lists',
+  optionalAuthenticate,
+  loadOwnerPage,
+  async (req, res, next) => {
+    const { page, limit } = req.pagination;
+    const isOwner = req.user?.id === req.ownerId;
+
+    try {
+      const { data, total } = await findListsByOwnerId(
+        req.ownerId,
+        isOwner,
+        page,
+        limit
+      );
+      return res.status(200).json({ data, page, limit, total });
+    } catch (error) {
+      return next(error);
+    }
+  }
+);
 
 export default router;

@@ -2,7 +2,7 @@ import { pool } from '../db/pool.js';
 
 /**
  * Helper that builds the SELECT clause shared by all movie queries.
- * averageRating and reviewCount are computed live from the reviews table (BR-6).
+ * averageRating and reviewCount are computed live from the reviews table.
  *
  * @returns {string} SQL fragment
  */
@@ -24,7 +24,7 @@ function movieSelect() {
 }
 
 /**
- * Returns one movie by id, with its averageRating and reviewCount (FR-8).
+ * Returns one movie by id, with its averageRating and reviewCount.
  *
  * @param {number} id
  * @returns {Promise<object|null>}
@@ -41,7 +41,7 @@ export async function findMovieById(id) {
 }
 
 /**
- * Lists movies with optional search, filtering, sorting and pagination (FR-5, FR-6, FR-7).
+ * Lists movies with optional search, filtering, sorting and pagination.
  *
  * @param {object} options
  * @param {string}  [options.q]          - title search (case-insensitive)
@@ -67,19 +67,19 @@ export async function findMovies({
   const conditions = [];
   const params = [];
 
-  // Title search — case-insensitive partial match (FR-6)
+  // Title search — case-insensitive partial match
   if (q !== undefined) {
     params.push(`%${q}%`);
     conditions.push(`m.title ILIKE $${params.length}`);
   }
 
-  // Genre filter — checks if the genre appears in the genres array (FR-6)
+  // Genre filter — checks if the genre appears in the genres array
   if (genre !== undefined) {
     params.push(genre);
     conditions.push(`$${params.length} = ANY(m.genres)`);
   }
 
-  // Year filter (FR-6)
+  // Year filter
   if (year !== undefined) {
     params.push(year);
     conditions.push(`m.year = $${params.length}`);
@@ -88,7 +88,7 @@ export async function findMovies({
   const where =
     conditions.length > 0 ? `WHERE ${conditions.join(' AND ')}` : '';
 
-  // minRating filter is applied in HAVING because averageRating is aggregated (FR-6)
+  // minRating filter is applied in HAVING because averageRating is aggregated
   const having =
     minRating !== undefined
       ? `HAVING ROUND(AVG(r.rating)::NUMERIC, 2) >= ${minRating}`
@@ -98,7 +98,7 @@ export async function findMovies({
   const sortColumn = sort === 'averageRating' ? 'AVG(r.rating)' : `m.${sort}`;
   const direction = order === 'desc' ? 'DESC' : 'ASC';
 
-  // Count total matching rows for pagination metadata (NFR-10)
+  // Count total matching rows for pagination metadata
   const countResult = await pool.query(
     `SELECT COUNT(*)::INTEGER AS total
      FROM (
@@ -132,7 +132,7 @@ export async function findMovies({
 }
 
 /**
- * Inserts a new movie into the catalog (FR-9).
+ * Inserts a new movie into the catalog.
  *
  * @param {object} input
  * @returns {Promise<object>} the created movie
@@ -160,7 +160,7 @@ export async function createMovie({
 }
 
 /**
- * Fully replaces a movie's fields (FR-9).
+ * Fully replaces a movie's fields.
  * Returns null when no movie has the given id.
  *
  * @param {number} id
@@ -196,63 +196,4 @@ export async function updateMovie(
 export async function deleteMovieById(id) {
   const result = await pool.query('DELETE FROM movies WHERE id = $1', [id]);
   return result.rowCount > 0;
-}
-
-/**
- * Returns a paginated list of reviews for a given movie, newest first (FR-10).
- *
- * @param {number} movieId
- * @param {number} page
- * @param {number} limit
- * @returns {Promise<{ data: object[], total: number }>}
- */
-export async function findReviewsByMovieId(movieId, page, limit) {
-  const countResult = await pool.query(
-    'SELECT COUNT(*)::INTEGER AS total FROM reviews WHERE movie_id = $1',
-    [movieId]
-  );
-
-  const total = countResult.rows[0].total;
-
-  const result = await pool.query(
-    `SELECT
-       id, user_id AS "userId", movie_id AS "movieId",
-       rating::FLOAT AS rating, text, watched_on::TEXT AS "watchedOn",
-       created_at AS "createdAt", updated_at AS "updatedAt"
-     FROM reviews
-     WHERE movie_id = $1
-     ORDER BY created_at DESC
-     LIMIT $2 OFFSET $3`,
-    [movieId, limit, (page - 1) * limit]
-  );
-
-  return { data: result.rows, total };
-}
-
-/**
- * Inserts a new review for a movie (FR-11, BR-1).
- * Throws a PostgreSQL unique-violation error (code 23505) when the user
- * has already reviewed this movie.
- *
- * @param {object} input
- * @returns {Promise<object>} the created review
- */
-export async function createReview({
-  userId,
-  movieId,
-  rating,
-  text = null,
-  watchedOn = null,
-}) {
-  const result = await pool.query(
-    `INSERT INTO reviews (user_id, movie_id, rating, text, watched_on)
-     VALUES ($1, $2, $3, $4, $5)
-     RETURNING
-       id, user_id AS "userId", movie_id AS "movieId",
-       rating::FLOAT AS rating, text, watched_on::TEXT AS "watchedOn",
-       created_at AS "createdAt", updated_at AS "updatedAt"`,
-    [userId, movieId, rating, text, watchedOn]
-  );
-
-  return result.rows[0];
 }

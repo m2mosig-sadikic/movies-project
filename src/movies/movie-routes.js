@@ -6,9 +6,12 @@ import {
   findMovies,
   updateMovie,
   deleteMovieById,
-  findReviewsByMovieId,
-  createReview,
 } from './movie-repository.js';
+import {
+  createReview,
+  findReviewsByMovieId,
+} from '../reviews/review-repository.js';
+import { validateReviewInput } from '../reviews/review-validation.js';
 
 const router = Router();
 
@@ -77,7 +80,7 @@ function validateMovieFieldValues(body) {
 }
 
 /**
- * Validates a movie input body against the spec (FR-9, NFR-4).
+ * Validates a movie input body against the spec.
  * Returns an error message string if invalid, null if valid.
  *
  * @param {object} body
@@ -119,7 +122,7 @@ function requireAdmin(req, res, next) {
 
 /**
  * GET /api/v1/movies
- * Browse, search, filter and sort movies (FR-5, FR-6, FR-7).
+ * Browse, search, filter and sort movies.
  * Public route — no authentication required.
  */
 router.get('/', async (req, res, next) => {
@@ -173,7 +176,7 @@ router.get('/', async (req, res, next) => {
 
 /**
  * POST /api/v1/movies
- * Add a new movie to the catalog (FR-9).
+ * Add a new movie to the catalog.
  * Restricted to admins.
  */
 router.post('/', authenticate, requireAdmin, async (req, res, next) => {
@@ -196,7 +199,7 @@ router.post('/', authenticate, requireAdmin, async (req, res, next) => {
 
 /**
  * GET /api/v1/movies/:id
- * Fetch a single movie with its averageRating and reviewCount (FR-8).
+ * Fetch a single movie with its averageRating and reviewCount.
  * Public route.
  */
 router.get('/:id', async (req, res, next) => {
@@ -231,7 +234,7 @@ router.get('/:id', async (req, res, next) => {
 
 /**
  * PUT /api/v1/movies/:id
- * Fully replace a movie (FR-9).
+ * Fully replace a movie.
  * Restricted to admins.
  */
 router.put('/:id', authenticate, requireAdmin, async (req, res, next) => {
@@ -275,7 +278,7 @@ router.put('/:id', authenticate, requireAdmin, async (req, res, next) => {
 
 /**
  * DELETE /api/v1/movies/:id
- * Remove a movie and its reviews from every list (FR-9).
+ * Remove a movie and its reviews from every list.
  * Restricted to admins.
  */
 router.delete('/:id', authenticate, requireAdmin, async (req, res, next) => {
@@ -310,7 +313,7 @@ router.delete('/:id', authenticate, requireAdmin, async (req, res, next) => {
 
 /**
  * GET /api/v1/movies/:id/reviews
- * Browse the reviews of a movie, newest first (FR-10).
+ * Browse the reviews of a movie, newest first.
  * Public route — no authentication required.
  */
 router.get('/:id/reviews', async (req, res, next) => {
@@ -363,12 +366,9 @@ router.get('/:id/reviews', async (req, res, next) => {
   }
 });
 
-/** @type {Set<string>} */
-const ALLOWED_REVIEW_FIELDS = new Set(['rating', 'text', 'watchedOn']);
-
 /**
  * POST /api/v1/movies/:id/reviews
- * Post a review for a movie (FR-11, BR-1).
+ * Post a review for a movie.
  * Requires authentication — visitors cannot write reviews.
  */
 router.post('/:id/reviews', authenticate, async (req, res, next) => {
@@ -383,57 +383,16 @@ router.post('/:id/reviews', authenticate, async (req, res, next) => {
     });
   }
 
-  const body = req.body;
+  // rating is mandatory; text and watchedOn are optional (ReviewInput)
+  const validationError = validateReviewInput(req.body);
 
-  if (
-    !body ||
-    typeof body !== 'object' ||
-    Array.isArray(body) ||
-    Object.keys(body).some((key) => !ALLOWED_REVIEW_FIELDS.has(key))
-  ) {
+  if (validationError) {
     return res.status(400).json({
-      error: {
-        code: 'VALIDATION_ERROR',
-        message: 'The request body is invalid.',
-      },
+      error: { code: 'VALIDATION_ERROR', message: validationError },
     });
   }
 
-  const { rating, text, watchedOn } = body;
-
-  // rating is mandatory; must be 0.5 to 5 in 0.5 steps (BR-1, ReviewInput)
-  if (
-    rating === undefined ||
-    typeof rating !== 'number' ||
-    rating < 0.5 ||
-    rating > 5 ||
-    (rating * 2) % 1 !== 0
-  ) {
-    return res.status(400).json({
-      error: {
-        code: 'VALIDATION_ERROR',
-        message: 'rating must be a value from 0.5 to 5, in 0.5 steps.',
-      },
-    });
-  }
-
-  if (text !== undefined && text !== null && typeof text !== 'string') {
-    return res.status(400).json({
-      error: {
-        code: 'VALIDATION_ERROR',
-        message: 'text must be a string.',
-      },
-    });
-  }
-
-  if (text !== undefined && text !== null && text.length > 5000) {
-    return res.status(400).json({
-      error: {
-        code: 'VALIDATION_ERROR',
-        message: 'text must not exceed 5000 characters.',
-      },
-    });
-  }
+  const { rating, text, watchedOn } = req.body;
 
   try {
     // Verify the movie exists before creating a review
@@ -458,7 +417,7 @@ router.post('/:id/reviews', authenticate, async (req, res, next) => {
 
     return res.status(201).json(review);
   } catch (error) {
-    // Unique constraint violation — user already reviewed this movie (BR-1)
+    // Unique constraint violation — user already reviewed this movie
     if (error.code === '23505') {
       return res.status(409).json({
         error: {
