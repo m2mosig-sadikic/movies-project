@@ -18,6 +18,9 @@ import {
 
 const router = Router();
 
+/**
+ * Returns the authenticated user's account details
+ */
 router.get('/me', authenticate, async (req, res, next) => {
   try {
     const user = await findUserById(req.user.id);
@@ -37,6 +40,10 @@ router.get('/me', authenticate, async (req, res, next) => {
   }
 });
 
+/**
+ * Updates the authenticated user's profile requiring the current password
+ * when changing the password
+ */
 router.patch('/me', authenticate, async (req, res, next) => {
   const body = req.body;
   const allowedFields = new Set([
@@ -134,6 +141,9 @@ router.patch('/me', authenticate, async (req, res, next) => {
   }
 });
 
+/**
+ * Deletes the authenticated user's account after verifying their password
+ */
 router.delete('/me', authenticate, async (req, res, next) => {
   const body = req.body;
 
@@ -182,6 +192,9 @@ router.delete('/me', authenticate, async (req, res, next) => {
   }
 });
 
+/**
+ * Returns the public profile for a user identified by their id
+ */
 router.get('/:id', async (req, res, next) => {
   const id = Number(req.params.id);
 
@@ -213,10 +226,13 @@ router.get('/:id', async (req, res, next) => {
 });
 
 /**
- * Prepares the routes that page through what a user owns, such as their
- * reviews or lists. Sends 400 when the id or the paging parameters are
- * invalid and 404 when the user does not exist; otherwise sets
- * req.ownerId and req.pagination.
+ * Validates a user id and pagination query then stores them on the request
+ * Sends 400 for invalid input and 404 if the user does not exist
+ *
+ * @param {import('express').Request} req - incoming request
+ * @param {import('express').Response} res - outgoing response
+ * @param {import('express').NextFunction} next - next middleware callback
+ * @returns {object|void} an error response, or the result of next()
  */
 async function loadOwnerPage(req, res, next) {
   const id = parsePositiveId(req.params.id);
@@ -263,8 +279,7 @@ async function loadOwnerPage(req, res, next) {
 
 /**
  * GET /api/v1/users/:id/reviews
- * Browse the reviews written by a user, newest first (FR-13).
- * Public route — no authentication required.
+ * Returns a user's reviews newest first and this route is public
  */
 router.get('/:id/reviews', loadOwnerPage, async (req, res, next) => {
   const { page, limit } = req.pagination;
@@ -279,8 +294,7 @@ router.get('/:id/reviews', loadOwnerPage, async (req, res, next) => {
 
 /**
  * GET /api/v1/users/:id/lists
- * Browse a user's lists, newest first (FR-20). Everyone gets the public
- * lists; the user's own token also brings their private lists (FR-19).
+ * Returns a user's lists newest first and the owner can also see private lists
  */
 router.get(
   '/:id/lists',
