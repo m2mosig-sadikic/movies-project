@@ -9,6 +9,11 @@ import { isValidEmail } from '../validation.js';
 
 const router = Router();
 
+/**
+ * Registers a user after validating the submitted profile fields
+ * Returns 201 with the created user, 400 for invalid input, or 409 if the
+ * username or email is already in use
+ */
 router.post('/register', async (req, res, next) => {
   const body = req.body;
 
@@ -66,6 +71,10 @@ router.post('/register', async (req, res, next) => {
   }
 });
 
+/**
+ * Authenticates a user by username or email and returns a bearer access token
+ * Returns 400 for invalid input and 401 when the credentials do not match
+ */
 router.post('/login', async (req, res, next) => {
   const body = req.body;
 

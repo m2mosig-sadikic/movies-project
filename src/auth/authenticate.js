@@ -1,9 +1,9 @@
 import { verifyAccessToken } from './token.js';
 
 /**
- * Reads the user from the "Authorization: Bearer <token>" header.
+ * Reads the user from the "Authorization: Bearer <token>" header
  *
- * @param {object} req
+ * @param {import('express').Request} req - incoming request
  * @returns {{ id: number, role: string }|null} null when the token is absent,
  *   invalid or expired
  */
@@ -33,6 +33,14 @@ function readUser(req) {
   }
 }
 
+/**
+ * Requires a valid access token and attaches its user to the request
+ *
+ * @param {import('express').Request} req - incoming request
+ * @param {import('express').Response} res - outgoing response
+ * @param {import('express').NextFunction} next - next middleware callback
+ * @returns {object|void} an unauthorized response, or the result of next()
+ */
 export function authenticate(req, res, next) {
   const user = readUser(req);
 
@@ -50,8 +58,12 @@ export function authenticate(req, res, next) {
 }
 
 /**
- * Like authenticate, for routes that visitors may call too: a valid token
- * fills req.user, and a missing or invalid one leaves the request anonymous.
+ * Attaches the user when a valid token is present without requiring authentication
+ *
+ * @param {import('express').Request} req - incoming request
+ * @param {import('express').Response} res - outgoing response
+ * @param {import('express').NextFunction} next - next middleware callback
+ * @returns {object|void} the result of next()
  */
 export function optionalAuthenticate(req, res, next) {
   const user = readUser(req);
