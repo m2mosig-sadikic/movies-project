@@ -238,6 +238,7 @@ classDiagram
 - **NFR-19 Configuration**: all configuration happens through environment variables (`PORT`, `DATABASE_URL`, `JWT_SECRET`).
 - **NFR-20 Local setup**: `docker compose up` brings up the API and PostgreSQL, with sample data already loaded.
 - **NFR-21 Monitoring**: each request is logged (method, path, status, duration), and `GET /health` surfaces the service status.
+- **NFR-22 Performance**: under 10 concurrent connections, the p97.5 latency of all public read endpoints must remain below 200 ms, measured locally with autocannon (`npm run bench:all`). See [docs/performance.md](docs/performance.md) for the full results.
 
 ## 7. Technology choices
 
