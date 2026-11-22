@@ -9,7 +9,7 @@ FilmLog is a REST API, inspired by Letterboxd, for keeping track of watched movi
 ### 1.2 Scope
 
 In scope: a backend REST API (Node.js), together with its OpenAPI specification, a movie catalog pre-loaded by a seed script, authentication, a test suite, a Docker image and a CI/CD pipeline.
-Out of scope: any kind of frontend, social login (Google/Apple), following other users, activity feeds, likes and comments (see section 9).
+Out of scope: social login (Google/Apple), following other users, activity feeds, likes and comments (see section 9).
 
 ### 1.3 Definitions
 
