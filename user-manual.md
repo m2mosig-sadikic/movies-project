@@ -30,10 +30,10 @@ This manual explains **how to install, run and try** the API. It does not repeat
 
 ## 2. Running the application
 
-| Method | Best for | Database included? |
-| --- | --- | --- |
-| [A. Docker Compose](#method-a-docker-compose-recommended) | Trying the API quickly | Yes, with sample data |
-| [B. npm package](#method-b-npm-package) | Using the published package | No, you provide PostgreSQL |
+| Method                                                    | Best for                    | Database included?         |
+| --------------------------------------------------------- | --------------------------- | -------------------------- |
+| [A. Docker Compose](#method-a-docker-compose-recommended) | Trying the API quickly      | Yes, with sample data      |
+| [B. npm package](#method-b-npm-package)                   | Using the published package | No, you provide PostgreSQL |
 
 ### Method A: Docker Compose (recommended)
 
@@ -159,14 +159,14 @@ The `frontend/` folder contains a web interface for the API. It runs separately 
 
 All configuration is done through environment variables.
 
-| Variable | Required | Default | Description |
-| --- | --- | --- | --- |
-| `DATABASE_URL` | Yes | - | PostgreSQL connection string |
-| `JWT_SECRET` | Yes | - | Secret used to sign the access tokens |
-| `JWT_EXPIRES_IN` | No | `86400` | Token lifetime, in seconds (24 hours) |
-| `POSTGRES_PASSWORD` | Docker Compose only | - | Password of the PostgreSQL container |
-| `RATE_LIMIT_AUTH` | No | `10` | Max requests per IP per 15 minutes on `/api/v1/auth/*` |
-| `RATE_LIMIT_GENERAL` | No | `300` | Max requests per IP per 15 minutes on the other routes |
+| Variable             | Required            | Default | Description                                            |
+| -------------------- | ------------------- | ------- | ------------------------------------------------------ |
+| `DATABASE_URL`       | Yes                 | -       | PostgreSQL connection string                           |
+| `JWT_SECRET`         | Yes                 | -       | Secret used to sign the access tokens                  |
+| `JWT_EXPIRES_IN`     | No                  | `86400` | Token lifetime, in seconds (24 hours)                  |
+| `POSTGRES_PASSWORD`  | Docker Compose only | -       | Password of the PostgreSQL container                   |
+| `RATE_LIMIT_AUTH`    | No                  | `10`    | Max requests per IP per 15 minutes on `/api/v1/auth/*` |
+| `RATE_LIMIT_GENERAL` | No                  | `300`   | Max requests per IP per 15 minutes on the other routes |
 
 ---
 
@@ -175,7 +175,6 @@ All configuration is done through environment variables.
 Once the server runs, the API answers on `http://localhost:3000`. All routes are under `/api/v1`, except `GET /health`.
 
 With the API you can search the movie catalog, write one review per movie, and build public or private lists of movies. Administrators also manage the catalog. See [`specification.md`](./specification.md) for the full list of routes and [`openapi/spec.yaml`](./openapi/spec.yaml) for their exact format.
-
 
 The examples below use `curl`
 
@@ -251,9 +250,9 @@ curl -X POST http://localhost:3000/api/v1/movies \
 
 When the database is loaded with `seed.sql` (automatic with Docker Compose), these accounts exist:
 
-| Username | Password | Role |
-| --- | --- | --- |
-| `admin` | `filmlog-admin-2026` | admin |
-| `alice`, `bruno`, `chloe`, `karim` | `filmlog-demo-2026` | user |
+| Username                           | Password             | Role  |
+| ---------------------------------- | -------------------- | ----- |
+| `admin`                            | `filmlog-admin-2026` | admin |
+| `alice`, `bruno`, `chloe`, `karim` | `filmlog-demo-2026`  | user  |
 
 You can log in with the username or the email (for example `admin@example.com`)
