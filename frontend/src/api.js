@@ -1,58 +1,58 @@
-const API_BASE = '/api/v1'
+const API_BASE = '/api/v1';
 
 export class ApiError extends Error {
   constructor(message, status, code) {
-    super(message)
-    this.name = 'ApiError'
-    this.status = status
-    this.code = code
+    super(message);
+    this.name = 'ApiError';
+    this.status = status;
+    this.code = code;
   }
 }
 
 export async function apiRequest(path, { method = 'GET', body } = {}) {
-  const headers = {}
-  const token = sessionStorage.getItem('filmlog-token')
+  const headers = {};
+  const token = sessionStorage.getItem('filmlog-token');
 
-  if (body !== undefined) headers['Content-Type'] = 'application/json'
-  if (token) headers.Authorization = `Bearer ${token}`
+  if (body !== undefined) headers['Content-Type'] = 'application/json';
+  if (token) headers.Authorization = `Bearer ${token}`;
 
-  let response
+  let response;
   try {
     response = await fetch(path === '/health' ? path : `${API_BASE}${path}`, {
       method,
       headers,
       ...(body === undefined ? {} : { body: JSON.stringify(body) }),
-    })
+    });
   } catch {
     throw new ApiError(
       'Could not reach FilmLog. Check that the backend is running and try again.',
       0,
-      'NETWORK_ERROR',
-    )
+      'NETWORK_ERROR'
+    );
   }
 
-  if (response.status === 204) return null
+  if (response.status === 204) return null;
 
-  const payload = await response.json().catch(() => null)
+  const payload = await response.json().catch(() => null);
   if (
     response.status === 401 &&
     token &&
     !path.startsWith('/auth/') &&
     payload?.error?.code === 'UNAUTHORIZED'
   ) {
-    sessionStorage.removeItem('filmlog-token')
-    window.dispatchEvent(new Event('filmlog:session-expired'))
+    sessionStorage.removeItem('filmlog-token');
+    window.dispatchEvent(new Event('filmlog:session-expired'));
   }
 
   if (!response.ok) {
     throw new ApiError(
       payload?.error?.message ?? `Request failed with HTTP ${response.status}.`,
       response.status,
-      payload?.error?.code,
-    )
+      payload?.error?.code
+    );
   }
 
-  return payload
+  return payload;
 }
 
 export const api = {
@@ -89,4 +89,4 @@ export const api = {
     apiRequest(`/lists/${listId}/movies/${movieId}`, { method: 'PUT' }),
   removeMovieFromList: (listId, movieId) =>
     apiRequest(`/lists/${listId}/movies/${movieId}`, { method: 'DELETE' }),
-}
+};
