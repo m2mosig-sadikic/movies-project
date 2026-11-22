@@ -1,0 +1,59 @@
+@startuml use-case
+left to right direction
+skinparam monochrome true
+skinparam shadowing false
+skinparam packageStyle rectangle
+
+actor Visitor
+actor User
+actor Admin
+
+Visitor <|- User
+User <|- Admin
+
+rectangle "FilmLog API" {
+  usecase "Register\n(FR-1)" as UC1
+  usecase "Log in\n(FR-2)" as UC2
+  usecase "Browse and search movies\n(FR-5 to FR-8)" as UC3
+  usecase "Read the reviews of a movie or a user\n(FR-10, FR-13)" as UC4
+  usecase "View a user's profile\n(FR-4)" as UC5
+  usecase "Browse public lists\n(FR-18, FR-20)" as UC6
+  usecase "Check the service health\n(FR-22)" as UC7
+
+  usecase "View or edit own account\n(FR-3)" as UC8
+  usecase "Change password\n(BR-8)" as UC16
+  usecase "Delete own account\n(FR-3)" as UC17
+  usecase "Confirm current password\n(BR-8)" as UC18
+  usecase "Write a review\n(FR-11)" as UC9
+  usecase "Edit or delete own review\n(FR-12)" as UC10
+  usecase "Create, edit or delete own lists\n(FR-15, FR-16)" as UC11
+  usecase "Add or remove movies in own list\n(FR-17)" as UC12
+  usecase "See own private lists\n(FR-19, FR-20)" as UC13
+
+  usecase "Add, update or delete movies\n(FR-9)" as UC14
+  usecase "Delete any review or list\n(FR-14, FR-21)" as UC15
+}
+
+Visitor -- UC1
+Visitor -- UC2
+Visitor -- UC3
+Visitor -- UC4
+Visitor -- UC5
+Visitor -- UC6
+Visitor -- UC7
+
+User -- UC8
+User -- UC16
+User -- UC17
+User -- UC9
+User -- UC10
+User -- UC11
+User -- UC12
+User -- UC13
+
+Admin -- UC14
+Admin -- UC15
+
+UC16 ..> UC18 : <<include>>
+UC17 ..> UC18 : <<include>>
+@enduml
