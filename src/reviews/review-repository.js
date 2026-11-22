@@ -16,12 +16,14 @@ const REVIEW_COLUMNS = `
 
 /**
  * Returns one page of reviews, newest first, with the total count.
+ * Shared by the two functions below (reviews of a movie, reviews of a user).
  *
  * @param {'movie_id'|'user_id'} column - column to filter on, never user input
- * @param {number} value
- * @param {number} page
- * @param {number} limit
- * @returns {Promise<{ data: object[], total: number }>}
+ * @param {number} value - the id we look for in that column
+ * @param {number} page - page number, starting at 1
+ * @param {number} limit - how many reviews per page
+ * @returns {Promise<{ data: object[], total: number }>} the reviews of this
+ *   page, and how many reviews match in total
  */
 async function findReviewPage(column, value, page, limit) {
   const countResult = await pool.query(
@@ -44,8 +46,8 @@ async function findReviewPage(column, value, page, limit) {
 /**
  * Returns one review by id.
  *
- * @param {number} id
- * @returns {Promise<object|null>}
+ * @param {number} id - id of the review
+ * @returns {Promise<object|null>} the review, or null when it does not exist
  */
 export async function findReviewById(id) {
   const result = await pool.query(
@@ -59,10 +61,11 @@ export async function findReviewById(id) {
 /**
  * Returns a page of the reviews of a movie, newest first.
  *
- * @param {number} movieId
- * @param {number} page
- * @param {number} limit
- * @returns {Promise<{ data: object[], total: number }>}
+ * @param {number} movieId - the movie whose reviews we want
+ * @param {number} page - page number, starting at 1
+ * @param {number} limit - how many reviews per page
+ * @returns {Promise<{ data: object[], total: number }>} the reviews of this
+ *   page, and the total number of reviews of the movie
  */
 export function findReviewsByMovieId(movieId, page, limit) {
   return findReviewPage('movie_id', movieId, page, limit);
@@ -71,10 +74,11 @@ export function findReviewsByMovieId(movieId, page, limit) {
 /**
  * Returns a page of the reviews written by a user, newest first.
  *
- * @param {number} userId
- * @param {number} page
- * @param {number} limit
- * @returns {Promise<{ data: object[], total: number }>}
+ * @param {number} userId - the author of the reviews
+ * @param {number} page - page number, starting at 1
+ * @param {number} limit - how many reviews per page
+ * @returns {Promise<{ data: object[], total: number }>} the reviews of this
+ *   page, and the total number of reviews the user wrote
  */
 export function findReviewsByUserId(userId, page, limit) {
   return findReviewPage('user_id', userId, page, limit);
@@ -85,7 +89,13 @@ export function findReviewsByUserId(userId, page, limit) {
  * Throws a PostgreSQL unique-violation error (code 23505) when the user
  * has already reviewed this movie.
  *
- * @param {object} input
+ * @param {object} input - the new review
+ * @param {number} input.userId - who writes the review
+ * @param {number} input.movieId - the movie being reviewed
+ * @param {number} input.rating - from 0.5 to 5, already validated
+ * @param {string|null} [input.text] - the review itself, null if left out
+ * @param {string|null} [input.watchedOn] - date watched (YYYY-MM-DD), null if
+ *   left out
  * @returns {Promise<object>} the created review
  */
 export async function createReview({
@@ -109,9 +119,13 @@ export async function createReview({
  * Replaces the editable fields of a review.
  * Returns null when no review has the given id.
  *
- * @param {number} id
- * @param {object} fields
- * @returns {Promise<object|null>}
+ * @param {number} id - id of the review to change
+ * @param {object} fields - the new values; all three are written, so a field
+ *   that does not change must carry its current value
+ * @param {number} fields.rating - new rating
+ * @param {string|null} fields.text - new text
+ * @param {string|null} fields.watchedOn - new watch date (YYYY-MM-DD)
+ * @returns {Promise<object|null>} the updated review, or null
  */
 export async function updateReview(id, { rating, text, watchedOn }) {
   const result = await pool.query(
@@ -129,8 +143,8 @@ export async function updateReview(id, { rating, text, watchedOn }) {
  * Deletes a review by id.
  * Returns false when no review has the given id.
  *
- * @param {number} id
- * @returns {Promise<boolean>}
+ * @param {number} id - id of the review to delete
+ * @returns {Promise<boolean>} true when a review was deleted
  */
 export async function deleteReviewById(id) {
   const result = await pool.query('DELETE FROM reviews WHERE id = $1', [id]);
