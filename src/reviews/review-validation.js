@@ -9,7 +9,10 @@ const MAX_TEXT_LENGTH = 5000;
 const DATE_PATTERN = /^[1-9]\d{3}-\d{2}-\d{2}$/;
 
 /**
- * @param {unknown} value
+ * Checks that a value is a real JSON object. typeof alone is not enough,
+ * because it also says 'object' for null and for arrays.
+ *
+ * @param {unknown} value - the value to check, usually the request body
  * @returns {boolean} true for a JSON object that is not an array
  */
 function isPlainObject(value) {
@@ -17,10 +20,10 @@ function isPlainObject(value) {
 }
 
 /**
- * A rating goes from 0.5 to 5, in 0.5 steps (ReviewInput).
+ * Checks a rating: it goes from 0.5 to 5, in 0.5 steps (ReviewInput).
  *
- * @param {unknown} rating
- * @returns {boolean}
+ * @param {unknown} rating - rating sent by the client
+ * @returns {boolean} true when the rating is allowed
  */
 function isValidRating(rating) {
   return (
@@ -32,7 +35,9 @@ function isValidRating(rating) {
 }
 
 /**
- * @param {unknown} text
+ * Checks the text of a review, which is optional and limited in length.
+ *
+ * @param {unknown} text - text sent by the client
  * @returns {boolean} true for null or a string of at most 5000 characters
  */
 function isValidText(text) {
@@ -46,8 +51,8 @@ function isValidText(text) {
  * Accepts null or a real calendar date written YYYY-MM-DD.
  * A date such as 2024-02-30 is rejected instead of reaching PostgreSQL.
  *
- * @param {unknown} watchedOn
- * @returns {boolean}
+ * @param {unknown} watchedOn - date sent by the client
+ * @returns {boolean} true for null or a valid date
  */
 function isValidWatchedOn(watchedOn) {
   if (watchedOn === null) {
@@ -68,7 +73,7 @@ function isValidWatchedOn(watchedOn) {
 /**
  * Checks the fields shared by ReviewInput and ReviewUpdate.
  *
- * @param {unknown} body
+ * @param {unknown} body - the request body, as parsed by express.json()
  * @returns {string|null} an error message, or null when the body is valid
  */
 function validateReviewFields(body) {
@@ -98,7 +103,7 @@ function validateReviewFields(body) {
  * Validates the body of POST /movies/:id/reviews.
  * rating is mandatory, text and watchedOn are optional.
  *
- * @param {unknown} body
+ * @param {unknown} body - body of the POST request
  * @returns {string|null} an error message, or null when the body is valid
  */
 export function validateReviewInput(body) {
@@ -115,7 +120,7 @@ export function validateReviewInput(body) {
  * Validates the body of PATCH /reviews/:id.
  * Every field is optional; only the fields sent are changed.
  *
- * @param {unknown} body
+ * @param {unknown} body - body of the PATCH request
  * @returns {string|null} an error message, or null when the body is valid
  */
 export function validateReviewUpdate(body) {

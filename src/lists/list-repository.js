@@ -197,12 +197,14 @@ export async function removeMovieFromList(listId, movieId) {
 
 /**
  * Returns a page of the lists of a user, newest first.
+ * Private lists are only included when includePrivate is true.
  *
- * @param {number} ownerId
- * @param {boolean} includePrivate
- * @param {number} page
- * @param {number} limit
- * @returns {Promise<{ data: object[], total: number }>}
+ * @param {number} ownerId - the user who owns the lists
+ * @param {boolean} includePrivate - true when the caller is that user
+ * @param {number} page - page number, starting at 1
+ * @param {number} limit - how many lists per page
+ * @returns {Promise<{ data: object[], total: number }>} the lists of this
+ *   page, and how many lists the caller can see in total
  */
 export async function findListsByOwnerId(ownerId, includePrivate, page, limit) {
   const countResult = await pool.query(

@@ -12,16 +12,24 @@ const router = Router();
 
 /**
  * Sends an error in the format of NFR-11.
+ * Returns the response, so a route can simply write `return sendError(...)`.
  *
- * @param {object} res
- * @param {number} status
- * @param {string} code
- * @param {string} message
+ * @param {import('express').Response} res - outgoing response
+ * @param {number} status - HTTP status code, e.g. 400 or 404
+ * @param {string} code - error code the client can check, e.g. 'FORBIDDEN'
+ * @param {string} message - short explanation for whoever reads the error
+ * @returns {import('express').Response} the response that was sent
  */
 function sendError(res, status, code, message) {
   return res.status(status).json({ error: { code, message } });
 }
 
+/**
+ * Sends the 404 we use when no review has the requested id.
+ *
+ * @param {import('express').Response} res - outgoing response
+ * @returns {import('express').Response} the response that was sent
+ */
 function sendReviewNotFound(res) {
   return sendError(res, 404, 'REVIEW_NOT_FOUND', 'This review does not exist.');
 }
@@ -29,6 +37,11 @@ function sendReviewNotFound(res) {
 /**
  * Loads the review named by the :id path parameter into req.review.
  * Sends 400 when the id is invalid and 404 when the review does not exist.
+ *
+ * @param {import('express').Request} req - incoming request
+ * @param {import('express').Response} res - outgoing response
+ * @param {import('express').NextFunction} next - next middleware callback
+ * @returns {Promise<object|void>} an error response, or the result of next()
  */
 async function loadReview(req, res, next) {
   const id = parsePositiveId(req.params.id);
@@ -58,6 +71,12 @@ async function loadReview(req, res, next) {
 
 /**
  * Rejects a body that does not match the ReviewUpdate schema.
+ * The 400 carries the reason, so the client knows which field to fix.
+ *
+ * @param {import('express').Request} req - incoming request
+ * @param {import('express').Response} res - outgoing response
+ * @param {import('express').NextFunction} next - next middleware callback
+ * @returns {object|void} a 400 response, or the result of next()
  */
 function checkReviewUpdate(req, res, next) {
   const validationError = validateReviewUpdate(req.body);
@@ -73,6 +92,7 @@ function checkReviewUpdate(req, res, next) {
  * GET /api/v1/reviews/:id
  * Fetch a single review.
  * Public route — no authentication required.
+ * Answers 200 with the review.
  */
 router.get('/:id', loadReview, (req, res) => {
   res.status(200).json(req.review);
@@ -82,6 +102,7 @@ router.get('/:id', loadReview, (req, res) => {
  * PATCH /api/v1/reviews/:id
  * Edit a review; only the fields sent are changed.
  * Only the author may edit it, admins included.
+ * Answers 200 with the updated review, or 403 for anyone else.
  */
 router.patch(
   '/:id',
@@ -120,6 +141,7 @@ router.patch(
  * DELETE /api/v1/reviews/:id
  * Remove a review.
  * Allowed to the review's author and to admins.
+ * Answers 204 with an empty body.
  */
 router.delete('/:id', authenticate, loadReview, async (req, res, next) => {
   const isAuthor = req.review.userId === req.user.id;

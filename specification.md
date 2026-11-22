@@ -26,6 +26,39 @@ Out of scope: social login (Google/Apple), following other users, activity feeds
 | User    | JWT, role `user`  | All visitor capabilities, plus manage their own profile, reviews and lists, and read their own private lists |
 | Admin   | JWT, role `admin` | All user capabilities, plus create, update and delete movies, and remove any review or list                  |
 
+#### Use Case Diagram
+
+```mermaid
+flowchart LR
+    Visitor["«actor»<br/>Visitor"]
+    User["«actor»<br/>User<br/>(is a Visitor)"]
+    Admin["«actor»<br/>Admin<br/>(is a User)"]
+
+    subgraph FilmLog["FilmLog API"]
+        UC1(["Register<br/>FR-1"])
+        UC2(["Log in<br/>FR-2"])
+        UC3(["Browse and search movies<br/>FR-5 to FR-8"])
+        UC4(["Read the reviews of a movie or a user<br/>FR-10, FR-13"])
+        UC5(["View a user's profile<br/>FR-4"])
+        UC6(["Browse public lists<br/>FR-18, FR-20"])
+        UC7(["Check the service health<br/>FR-22"])
+        UC8(["Manage own account<br/>FR-3"])
+        UC9(["Write a review<br/>FR-11"])
+        UC10(["Edit or delete own review<br/>FR-12"])
+        UC11(["Create, edit or delete own lists<br/>FR-15, FR-16"])
+        UC12(["Add or remove movies in own list<br/>FR-17"])
+        UC13(["See own private lists<br/>FR-19, FR-20"])
+        UC14(["Add, update or delete movies<br/>FR-9"])
+        UC15(["Delete any review or list<br/>FR-14, FR-21"])
+    end
+
+    Visitor --- UC1 & UC2 & UC3 & UC4 & UC5 & UC6 & UC7
+    User --- UC8 & UC9 & UC10 & UC11 & UC12 & UC13
+    Admin --- UC14 & UC15
+```
+
+Each actor is linked only to the use cases it adds: a User can also do everything a Visitor can, and an Admin everything a User can. The FR numbers refer to section 4.
+
 ## 3. Concepts (data model)
 
 ### 3.1 User
