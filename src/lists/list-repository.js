@@ -46,7 +46,7 @@ export async function findPublicLists(page = 1, limit = 20) {
        is_public AS "isPublic", created_at AS "createdAt", updated_at AS "updatedAt"
      FROM lists
      WHERE is_public = true
-     ORDER BY created_at DESC
+     ORDER BY created_at DESC, id DESC
      LIMIT $1 OFFSET $2`,
     [limit, (page - 1) * limit]
   );
@@ -219,7 +219,7 @@ export async function findListsByOwnerId(ownerId, includePrivate, page, limit) {
        is_public AS "isPublic", created_at AS "createdAt", updated_at AS "updatedAt"
      FROM lists
      WHERE owner_id = $1 AND (is_public OR $2)
-     ORDER BY created_at DESC
+     ORDER BY created_at DESC, id DESC
      LIMIT $3 OFFSET $4`,
     [ownerId, includePrivate, limit, (page - 1) * limit]
   );
