@@ -1,0 +1,205 @@
+stages:
+  - lint
+  - test
+  - coverage
+  - sonarqube
+  - mutation
+  - build
+  - release
+
+# ── LINT + FORMAT (ESLint + Prettier) ────────────────────────────────────────
+lint:
+  stage: lint
+  image: node:22
+  script:
+    - npm ci
+    - npm run lint
+    - npm run format:check
+  only:
+    - merge_requests
+    - develop
+    - main
+
+# ── UNIT TESTS (Mocha) ────────────────────────────────────────────────────────
+unit-tests:
+  stage: test
+  image: node:22
+  variables:
+    DATABASE_URL: 'postgresql://dummy:dummy@localhost/dummy'
+    NODE_ENV: test
+  script:
+    - npm ci
+    - npm test
+  only:
+    - merge_requests
+    - develop
+    - main
+
+# ── INTEGRATION TESTS (Mocha + PostgreSQL) ────────────────────────────────────
+integration-tests:
+  stage: test
+  image: node:22
+  services:
+    - name: postgres:17-alpine
+      alias: postgres
+  variables:
+    POSTGRES_DB: testdb
+    POSTGRES_USER: postgres
+    POSTGRES_PASSWORD: postgres
+    DATABASE_URL: 'postgresql://postgres:postgres@postgres:5432/testdb'
+    JWT_SECRET: 'ci-only-test-secret-not-for-production'
+    JWT_EXPIRES_IN: '86400'
+    NODE_ENV: test
+  script:
+    - npm ci
+    - apt-get update && apt-get install -y --no-install-recommends postgresql-client
+    - |
+      for attempt in $(seq 1 30); do
+        if pg_isready -h postgres -p 5432 -U postgres -d testdb; then
+          break
+        fi
+
+        if [ "$attempt" -eq 30 ]; then
+          echo "PostgreSQL did not become ready in time."
+          exit 1
+        fi
+
+        sleep 2
+      done
+    - psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f src/db/schema.sql
+    - npm run test:integration
+  only:
+    - merge_requests
+    - develop
+    - main
+
+# ── COVERAGE (c8 + Mocha — unit + integration) ───────────────────────────────
+coverage-report:
+  stage: coverage
+  image: node:22
+  services:
+    - name: postgres:17-alpine
+      alias: postgres
+  variables:
+    POSTGRES_DB: testdb
+    POSTGRES_USER: postgres
+    POSTGRES_PASSWORD: postgres
+    DATABASE_URL: 'postgresql://postgres:postgres@postgres:5432/testdb'
+    JWT_SECRET: 'ci-only-test-secret-not-for-production'
+    JWT_EXPIRES_IN: '86400'
+    NODE_ENV: test
+  script:
+    - npm ci
+    - apt-get update && apt-get install -y --no-install-recommends postgresql-client
+    - |
+      for attempt in $(seq 1 30); do
+        if pg_isready -h postgres -p 5432 -U postgres -d testdb; then
+          break
+        fi
+
+        if [ "$attempt" -eq 30 ]; then
+          echo "PostgreSQL did not become ready in time."
+          exit 1
+        fi
+
+        sleep 2
+      done
+    - psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f src/db/schema.sql
+    - npm run coverage
+    - npx c8 --reporter=lcov --reporter=text mocha 'test/integration/**/*.js' --timeout 10000
+    - npx c8 check-coverage --lines 80 --functions 80 --branches 80
+  coverage: '/Lines\s*:\s*(\d+\.?\d*)%/'
+  artifacts:
+    when: always
+    paths:
+      - coverage/
+    expire_in: 1 week
+  only:
+    - merge_requests
+    - develop
+    - main
+
+# ── SONARQUBE (instance IMAG) ─────────────────────────────────────────────────
+sonarqube-check:
+  stage: sonarqube
+  image:
+    name: sonarsource/sonar-scanner-cli:11
+    entrypoint: ['']
+  variables:
+    SONAR_USER_HOME: '${CI_PROJECT_DIR}/.sonar'
+    GIT_DEPTH: '0'
+  cache:
+    policy: pull-push
+    key: 'sonar-cache-$CI_COMMIT_REF_SLUG'
+    paths:
+      - '${SONAR_USER_HOME}/cache'
+      - sonar-scanner/
+  script:
+    - sonar-scanner -Dsonar.host.url="${SONAR_HOST_URL}"
+  allow_failure: true
+  dependencies:
+    - coverage-report
+  rules:
+    - if: $CI_PIPELINE_SOURCE == 'merge_request_event'
+    - if: $CI_COMMIT_BRANCH == 'develop'
+    - if: $CI_COMMIT_BRANCH == 'main'
+
+# ── MUTATION TESTING (Stryker) ────────────────────────────────────────────────
+mutation:
+  stage: mutation
+  image: node:22
+  variables:
+    NODE_ENV: test
+    DATABASE_URL: 'postgresql://dummy:dummy@localhost/dummy'
+  script:
+    - npm ci
+    - npm run mutation
+  allow_failure: true
+  only:
+    - merge_requests
+    - develop
+    - main
+
+# ── BUILD DOCKER → artifact ───────────────────────────────────────────────────
+build-docker:
+  stage: build
+  image: docker:24
+  services:
+    - name: docker:24-dind
+      alias: docker
+  variables:
+    DOCKER_DRIVER: overlay2
+    DOCKER_HOST: tcp://docker:2375
+    DOCKER_TLS_CERTDIR: ''
+  script:
+    - docker build -t movies-project:$CI_COMMIT_SHA .
+    - docker save movies-project:$CI_COMMIT_SHA | gzip > movies-project.tar.gz
+  artifacts:
+    paths:
+      - movies-project.tar.gz
+    expire_in: 1 week
+  rules:
+    - if: '$CI_COMMIT_BRANCH == "develop"'
+    - if: '$CI_COMMIT_BRANCH == "main"'
+
+# ── RELEASE (npm publish → GitLab registry) ───────────────────────────────────
+release:
+  stage: release
+  image: node:22
+  variables:
+    NODE_ENV: production
+  before_script:
+    - npm config set @ngs:registry https://im2ag-gitlab.univ-grenoble-alpes.fr/api/v4/projects/${CI_PROJECT_ID}/packages/npm/
+    - npm config set //im2ag-gitlab.univ-grenoble-alpes.fr/api/v4/projects/${CI_PROJECT_ID}/packages/npm/:_authToken ${CI_JOB_TOKEN}
+  script:
+    - BASE_VERSION=$(node -p "JSON.parse(require('fs').readFileSync('package.json','utf8')).version")
+    - UNIQUE_VERSION="${BASE_VERSION}-${CI_PIPELINE_IID}"
+    - echo "Publishing version $UNIQUE_VERSION"
+    - npm version "$UNIQUE_VERSION" --no-git-tag-version
+    - npm ci
+    - npm publish
+    - git tag "v${UNIQUE_VERSION}" || true
+  rules:
+    - if: '$CI_MERGE_REQUEST_TARGET_BRANCH_NAME == "main"'
+      when: on_success
+    - when: never

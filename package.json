@@ -1,23 +1,49 @@
 {
-  "name": "project",
+  "name": "@ngs/team_03-movies-project",
   "version": "1.0.0",
   "description": "NGS project",
   "repository": {
     "type": "git",
-    "url": "git@gricad-gitlab.univ-grenoble-alpes.fr:ngs/project.git"
+    "url": "git@im2ag-gitlab.univ-grenoble-alpes.fr:ngs/2026-2027/team_03/movies-project.git"
+  },
+  "publishConfig": {
+    "registry": "https://im2ag-gitlab.univ-grenoble-alpes.fr/api/v4/projects/1821/packages/npm/"
   },
   "license": "ISC",
   "author": "",
   "type": "module",
   "main": "index.js",
   "scripts": {
-    "start": "node index.js",
-    "test": "mocha"
+    "start": "node --env-file-if-exists=.env index.js",
+    "test": "node --env-file-if-exists=.env ./node_modules/mocha/bin/mocha.js",
+    "test:integration": "NODE_ENV=test node --env-file-if-exists=.env ./node_modules/mocha/bin/mocha.js --no-config \"test/integration/**/*.test.js\" --timeout 10000",
+    "coverage": "node --env-file-if-exists=.env ./node_modules/c8/bin/c8.js --reporter=lcov --reporter=text ./node_modules/mocha/bin/mocha.js --no-config \"test/**/*.test.js\" --timeout 10000",
+    "lint": "eslint src/ test/",
+    "format:check": "prettier --check .",
+    "format": "prettier --write .",
+    "mutation": "stryker run",
+    "bench": "autocannon -c 10 -d 10 http://localhost:3000/api/v1/movies",
+    "bench:all": "node bench/bench-all.js"
   },
   "dependencies": {
-    "express": "^5.1.0"
+    "bcryptjs": "^3.0.3",
+    "dotenv": "^18.0.9",
+    "express": "^5.1.0",
+    "express-rate-limit": "^8.7.4",
+    "helmet": "^8.3.0",
+    "jsonwebtoken": "^9.0.3",
+    "pg": "^8.23.1"
   },
   "devDependencies": {
-    "mocha": "^11.7.4"
+    "@eslint/js": "^9.0.0",
+    "@stryker-mutator/core": "^10.1.1",
+    "@stryker-mutator/mocha-runner": "^10.1.1",
+    "autocannon": "^9.0.0",
+    "c8": "^9.1.0",
+    "eslint": "^9.0.0",
+    "esmock": "^2.6.3",
+    "mocha": "^10.8.2",
+    "prettier": "^3.9.10",
+    "supertest": "^7.3.1"
   }
 }

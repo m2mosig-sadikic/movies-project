@@ -1,1 +1,1741 @@
-
+openapi: 3.0.2
+info:
+  title: FilmLog API
+  version: 1.0.0
+  description: >-
+    REST API for keeping a diary of the films you watch, in the spirit of
+    Letterboxd. Users explore the movie catalog, rate the movies they see,
+    write reviews, and arrange films into lists. Every route lives under
+    /api/v1, except /health. Protected routes expect the JWT issued by
+    POST /auth/login, carried in the "Authorization: Bearer <token>" header.
+    Every error responds with a body of the form {"error": {"code": "...",
+    "message": "..."}}.
+  contact:
+    name: FilmLog team
+servers:
+  - url: http://localhost:3000/api/v1
+    description: Local development server
+tags:
+  - name: Health
+    description: Reports whether the service is running
+  - name: Auth
+    description: Signing up and signing in
+  - name: User
+    description: Accounts and public profiles
+  - name: Movie
+    description: The movie catalog, maintained by admins
+  - name: Review
+    description: Movie ratings and reviews
+  - name: List
+    description: Movie lists curated by users
+components:
+  securitySchemes:
+    bearerAuth:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT
+      description: >-
+        HS256-signed JWT issued by POST /auth/login. By default it stays
+        valid for 24 hours (NFR-1).
+  schemas:
+    Error:
+      description: Response body sent with every error (NFR-11).
+      type: object
+      properties:
+        error:
+          type: object
+          properties:
+            code:
+              type: string
+              description: Upper-case constant that names the error.
+              example: REVIEW_ALREADY_EXISTS
+            message:
+              type: string
+              description: Human-readable sentence describing what went wrong.
+              example: You have already written a review for this movie.
+          required:
+            - code
+            - message
+      required:
+        - error
+    Page:
+      description: Pagination metadata carried by every paginated response (NFR-10).
+      type: object
+      properties:
+        page:
+          type: integer
+          example: 1
+        limit:
+          type: integer
+          example: 20
+        total:
+          type: integer
+          description: How many elements the whole collection holds, not just this page.
+          example: 134
+      required:
+        - page
+        - limit
+        - total
+    Health:
+      type: object
+      properties:
+        status:
+          type: string
+          example: ok
+      required:
+        - status
+    RegisterInput:
+      type: object
+      properties:
+        username:
+          type: string
+          minLength: 3
+          maxLength: 30
+          example: filmfan42
+        email:
+          type: string
+          format: email
+          example: filmfan42@example.com
+        password:
+          type: string
+          format: password
+          minLength: 8
+          maxLength: 72
+          description: Must be 8 to 72 characters long (BR-7).
+          example: matinee2026
+      required:
+        - username
+        - email
+        - password
+      additionalProperties: false
+    LoginInput:
+      type: object
+      properties:
+        login:
+          type: string
+          description: Email or username used to sign in (FR-2).
+          example: filmfan42
+        password:
+          type: string
+          format: password
+          example: matinee2026
+      required:
+        - login
+        - password
+      additionalProperties: false
+    Token:
+      type: object
+      properties:
+        token:
+          type: string
+          description: The JWT to place in the Authorization header.
+          example: eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJzdWIiOjd9.signature
+        tokenType:
+          type: string
+          example: Bearer
+        expiresIn:
+          type: integer
+          description: How long the token stays valid, in seconds.
+          example: 86400
+      required:
+        - token
+        - tokenType
+        - expiresIn
+    User:
+      description: The account of the signed-in user. The password hash is never returned (NFR-2).
+      type: object
+      properties:
+        id:
+          type: integer
+          example: 7
+        username:
+          type: string
+          example: filmfan42
+        email:
+          type: string
+          format: email
+          example: filmfan42@example.com
+        role:
+          type: string
+          enum:
+            - user
+            - admin
+          example: user
+        createdAt:
+          type: string
+          format: date-time
+          example: '2026-10-20T18:30:00Z'
+      required:
+        - id
+        - username
+        - email
+        - role
+        - createdAt
+    PublicUser:
+      description: The public profile of a user, showing only the username and the creation date (FR-4).
+      type: object
+      properties:
+        username:
+          type: string
+          example: filmfan42
+        createdAt:
+          type: string
+          format: date-time
+          example: '2026-10-20T18:30:00Z'
+      required:
+        - username
+        - createdAt
+    UserUpdate:
+      description: >-
+        Only the fields being changed are sent. A new password must be
+        accompanied by currentPassword (BR-8).
+      type: object
+      properties:
+        username:
+          type: string
+          minLength: 3
+          maxLength: 30
+          example: filmfan43
+        email:
+          type: string
+          format: email
+          example: new.address@example.com
+        password:
+          type: string
+          format: password
+          minLength: 8
+          maxLength: 72
+          description: The replacement password, 8 to 72 characters long (BR-7).
+        currentPassword:
+          type: string
+          format: password
+          description: The password currently in use, needed to set a new one (BR-8).
+      additionalProperties: false
+    PasswordConfirmation:
+      type: object
+      properties:
+        password:
+          type: string
+          format: password
+          description: The account's current password.
+          example: matinee2026
+      required:
+        - password
+      additionalProperties: false
+    MovieInput:
+      description: A movie as submitted by an admin. The full object is sent, both to create a movie and to replace one.
+      type: object
+      properties:
+        title:
+          type: string
+          example: The Godfather
+        year:
+          type: integer
+          description: The year the movie came out.
+          example: 1972
+        genres:
+          type: array
+          items:
+            type: string
+          example:
+            - Drama
+            - Crime
+        director:
+          type: string
+          example: Francis Ford Coppola
+        synopsis:
+          type: string
+          example: The ageing head of a crime dynasty prepares to hand the family business to his son.
+        runtimeMinutes:
+          type: integer
+          minimum: 1
+          nullable: true
+          example: 175
+      required:
+        - title
+        - year
+        - genres
+        - director
+        - synopsis
+      additionalProperties: false
+    Movie:
+      type: object
+      properties:
+        id:
+          type: integer
+          example: 12
+        title:
+          type: string
+          example: The Godfather
+        year:
+          type: integer
+          example: 1972
+        genres:
+          type: array
+          items:
+            type: string
+          example:
+            - Drama
+            - Crime
+        director:
+          type: string
+          example: Francis Ford Coppola
+        synopsis:
+          type: string
+          example: The ageing head of a crime dynasty prepares to hand the family business to his son.
+        runtimeMinutes:
+          type: integer
+          nullable: true
+          example: 175
+        averageRating:
+          type: number
+          minimum: 0.5
+          maximum: 5
+          nullable: true
+          description: Average of all the ratings given to the movie, rounded to 2 decimals (BR-6). Null while the movie has no reviews.
+          example: 4.37
+        reviewCount:
+          type: integer
+          minimum: 0
+          example: 128
+      required:
+        - id
+        - title
+        - year
+        - genres
+        - director
+        - synopsis
+        - runtimeMinutes
+        - averageRating
+        - reviewCount
+    MoviePage:
+      allOf:
+        - $ref: '#/components/schemas/Page'
+        - type: object
+          properties:
+            data:
+              type: array
+              items:
+                $ref: '#/components/schemas/Movie'
+          required:
+            - data
+    ReviewInput:
+      type: object
+      properties:
+        rating:
+          type: number
+          minimum: 0.5
+          maximum: 5
+          multipleOf: 0.5
+          example: 4.5
+        text:
+          type: string
+          maxLength: 5000
+          nullable: true
+          example: Flawless from the opening scene to the closing one.
+        watchedOn:
+          type: string
+          format: date
+          nullable: true
+          example: '2026-10-20'
+      required:
+        - rating
+      additionalProperties: false
+    ReviewUpdate:
+      description: Only the fields that need updating are sent.
+      type: object
+      properties:
+        rating:
+          type: number
+          minimum: 0.5
+          maximum: 5
+          multipleOf: 0.5
+          example: 4
+        text:
+          type: string
+          maxLength: 5000
+          nullable: true
+          example: Even more impressive on a second viewing.
+        watchedOn:
+          type: string
+          format: date
+          nullable: true
+          example: '2026-10-27'
+      additionalProperties: false
+    Review:
+      type: object
+      properties:
+        id:
+          type: integer
+          example: 42
+        userId:
+          type: integer
+          description: The user who wrote the review.
+          example: 7
+        movieId:
+          type: integer
+          example: 12
+        rating:
+          type: number
+          minimum: 0.5
+          maximum: 5
+          multipleOf: 0.5
+          example: 4.5
+        text:
+          type: string
+          nullable: true
+          example: Flawless from the opening scene to the closing one.
+        watchedOn:
+          type: string
+          format: date
+          nullable: true
+          example: '2026-10-20'
+        createdAt:
+          type: string
+          format: date-time
+          example: '2026-10-21T09:15:00Z'
+        updatedAt:
+          type: string
+          format: date-time
+          example: '2026-10-21T09:15:00Z'
+      required:
+        - id
+        - userId
+        - movieId
+        - rating
+        - text
+        - watchedOn
+        - createdAt
+        - updatedAt
+    ReviewPage:
+      allOf:
+        - $ref: '#/components/schemas/Page'
+        - type: object
+          properties:
+            data:
+              type: array
+              items:
+                $ref: '#/components/schemas/Review'
+          required:
+            - data
+    ListInput:
+      type: object
+      properties:
+        name:
+          type: string
+          maxLength: 100
+          example: Top picks of 2024
+        description:
+          type: string
+          nullable: true
+          example: My favourite films of the year.
+        isPublic:
+          type: boolean
+          default: false
+          example: true
+      required:
+        - name
+      additionalProperties: false
+    ListUpdate:
+      description: Only the fields that need updating are sent.
+      type: object
+      properties:
+        name:
+          type: string
+          maxLength: 100
+          example: Top picks of 2024 so far
+        description:
+          type: string
+          nullable: true
+          example: Refreshed monthly.
+        isPublic:
+          type: boolean
+          example: false
+      additionalProperties: false
+    ListSummary:
+      description: A list stripped of its movies, as it appears in collections of lists.
+      type: object
+      properties:
+        id:
+          type: integer
+          example: 3
+        ownerId:
+          type: integer
+          example: 7
+        name:
+          type: string
+          example: Top picks of 2024
+        description:
+          type: string
+          nullable: true
+          example: My favourite films of the year.
+        isPublic:
+          type: boolean
+          example: true
+        createdAt:
+          type: string
+          format: date-time
+          example: '2026-10-22T20:00:00Z'
+        updatedAt:
+          type: string
+          format: date-time
+          example: '2026-10-25T10:30:00Z'
+      required:
+        - id
+        - ownerId
+        - name
+        - description
+        - isPublic
+        - createdAt
+        - updatedAt
+    List:
+      description: A list together with its movies.
+      allOf:
+        - $ref: '#/components/schemas/ListSummary'
+        - type: object
+          properties:
+            movies:
+              type: array
+              description: The movies in the list, in insertion order.
+              items:
+                $ref: '#/components/schemas/Movie'
+          required:
+            - movies
+    ListPage:
+      allOf:
+        - $ref: '#/components/schemas/Page'
+        - type: object
+          properties:
+            data:
+              type: array
+              items:
+                $ref: '#/components/schemas/ListSummary'
+          required:
+            - data
+  parameters:
+    pageParam:
+      name: page
+      in: query
+      description: Which page to return.
+      required: false
+      schema:
+        type: integer
+        format: int32
+        minimum: 1
+        default: 1
+    limitParam:
+      name: limit
+      in: query
+      description: How many elements to return at most.
+      required: false
+      schema:
+        type: integer
+        format: int32
+        minimum: 1
+        maximum: 100
+        default: 20
+    User_id:
+      name: id
+      in: path
+      required: true
+      description: The user's id, unique among users.
+      schema:
+        type: integer
+        minimum: 1
+        example: 7
+    Movie_id:
+      name: id
+      in: path
+      required: true
+      description: The movie's id, unique across the service.
+      schema:
+        type: integer
+        minimum: 1
+        example: 12
+    Review_id:
+      name: id
+      in: path
+      required: true
+      description: The review's id, unique across the service.
+      schema:
+        type: integer
+        minimum: 1
+        example: 42
+    List_id:
+      name: id
+      in: path
+      required: true
+      description: The list's id, unique across the service.
+      schema:
+        type: integer
+        minimum: 1
+        example: 3
+    List_movieId:
+      name: movieId
+      in: path
+      required: true
+      description: The id of the movie being added to or removed from the list.
+      schema:
+        type: integer
+        minimum: 1
+        example: 12
+  responses:
+    GeneralError:
+      description: >-
+        Any other error, using the body defined by NFR-11. The general rules
+        of the specification apply to every route: 400 when the body, a path
+        parameter or a query parameter is invalid (NFR-4), 429 when too many
+        requests arrive from the same client (NFR-5), and 500 with code
+        INTERNAL_ERROR on an unexpected server failure (NFR-11).
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Error'
+          example:
+            error:
+              code: INTERNAL_ERROR
+              message: Unexpected server error.
+paths:
+  /health:
+    servers:
+      - url: http://localhost:3000
+        description: Local development server, without the /api/v1 prefix (NFR-12)
+    get:
+      summary: Check the status of the service
+      tags:
+        - Health
+      responses:
+        '200':
+          description: The service is up and running (FR-22)
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Health'
+        default:
+          $ref: '#/components/responses/GeneralError'
+  /auth/register:
+    post:
+      summary: Register a new account
+      description: New accounts receive the role user. Admin accounts cannot be created through the API (NFR-7).
+      tags:
+        - Auth
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/RegisterInput'
+      responses:
+        '201':
+          description: The account has been created and is returned (FR-1)
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/User'
+        '400':
+          description: The body is invalid, for instance a password under 8 characters (BR-7).
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+              example:
+                error:
+                  code: VALIDATION_ERROR
+                  message: password must be 8 to 72 characters long.
+        '409':
+          description: The username or email already belongs to another account (BR-4).
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+              example:
+                error:
+                  code: USERNAME_OR_EMAIL_TAKEN
+                  message: This username or email is already taken.
+        default:
+          $ref: '#/components/responses/GeneralError'
+  /auth/login:
+    post:
+      summary: Log in and receive a JWT
+      tags:
+        - Auth
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/LoginInput'
+      responses:
+        '200':
+          description: The JWT is returned, together with its type and its lifetime in seconds (FR-2)
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Token'
+        '400':
+          description: The body is invalid, for instance a missing password.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+              example:
+                error:
+                  code: VALIDATION_ERROR
+                  message: password is missing.
+        '401':
+          description: Incorrect login or password.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+              example:
+                error:
+                  code: INVALID_CREDENTIALS
+                  message: Incorrect login or password.
+        default:
+          $ref: '#/components/responses/GeneralError'
+  /users/me:
+    get:
+      summary: Fetch the profile of the signed-in user
+      tags:
+        - User
+      security:
+        - bearerAuth: []
+      responses:
+        '200':
+          description: The signed-in user's profile is returned (FR-3)
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/User'
+        '401':
+          description: The token is absent, invalid or expired.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+              example:
+                error:
+                  code: UNAUTHORIZED
+                  message: The token is absent, invalid or expired.
+        default:
+          $ref: '#/components/responses/GeneralError'
+    patch:
+      summary: Edit the profile of the signed-in user
+      description: Only the fields being changed are sent (FR-3). Setting a new password requires the current one (BR-8).
+      tags:
+        - User
+      security:
+        - bearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/UserUpdate'
+      responses:
+        '200':
+          description: The profile is returned with the changes applied
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/User'
+        '400':
+          description: The body is invalid, or a new password arrives without currentPassword (BR-8).
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+              example:
+                error:
+                  code: VALIDATION_ERROR
+                  message: currentPassword is needed to set a new password.
+        '401':
+          description: The token is absent, invalid or expired, or currentPassword does not match (BR-8).
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+              examples:
+                invalidToken:
+                  summary: The token is absent, invalid or expired
+                  value:
+                    error:
+                      code: UNAUTHORIZED
+                      message: The token is absent, invalid or expired.
+                wrongPassword:
+                  summary: currentPassword does not match
+                  value:
+                    error:
+                      code: WRONG_PASSWORD
+                      message: The current password does not match.
+        '409':
+          description: The new username or email already belongs to another account (BR-4).
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+              example:
+                error:
+                  code: USERNAME_OR_EMAIL_TAKEN
+                  message: This username or email is already taken.
+        default:
+          $ref: '#/components/responses/GeneralError'
+    delete:
+      summary: Remove the account of the signed-in user
+      description: >-
+        The account's password travels in the body to confirm the deletion.
+        The user's reviews and lists are deleted along with the account.
+      tags:
+        - User
+      security:
+        - bearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PasswordConfirmation'
+      responses:
+        '204':
+          description: The account has been deleted
+        '400':
+          description: The body carries no password.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+              example:
+                error:
+                  code: VALIDATION_ERROR
+                  message: password is missing.
+        '401':
+          description: The token is absent, invalid or expired, or the password does not match.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+              examples:
+                invalidToken:
+                  summary: The token is absent, invalid or expired
+                  value:
+                    error:
+                      code: UNAUTHORIZED
+                      message: The token is absent, invalid or expired.
+                wrongPassword:
+                  summary: The password does not match
+                  value:
+                    error:
+                      code: WRONG_PASSWORD
+                      message: The password does not match.
+        default:
+          $ref: '#/components/responses/GeneralError'
+  /users/{id}:
+    get:
+      summary: Fetch a user's public profile
+      tags:
+        - User
+      parameters:
+        - $ref: '#/components/parameters/User_id'
+      responses:
+        '200':
+          description: The public profile is returned, showing only the username and the creation date (FR-4)
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PublicUser'
+        '404':
+          description: No user exists with this id.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+              example:
+                error:
+                  code: USER_NOT_FOUND
+                  message: This user does not exist.
+        default:
+          $ref: '#/components/responses/GeneralError'
+  /users/{id}/reviews:
+    get:
+      summary: Browse the reviews written by a user
+      tags:
+        - User
+        - Review
+      parameters:
+        - $ref: '#/components/parameters/User_id'
+        - $ref: '#/components/parameters/pageParam'
+        - $ref: '#/components/parameters/limitParam'
+      responses:
+        '200':
+          description: A single page of the user's reviews, newest first (FR-13)
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ReviewPage'
+        '404':
+          description: No user exists with this id.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+              example:
+                error:
+                  code: USER_NOT_FOUND
+                  message: This user does not exist.
+        default:
+          $ref: '#/components/responses/GeneralError'
+  /users/{id}/lists:
+    get:
+      summary: Browse a user's lists
+      description: >-
+        Anyone can see the user's public lists. When the request carries that
+        same user's token, their private lists are included too (FR-20).
+      tags:
+        - User
+        - List
+      security:
+        - {}
+        - bearerAuth: []
+      parameters:
+        - $ref: '#/components/parameters/User_id'
+        - $ref: '#/components/parameters/pageParam'
+        - $ref: '#/components/parameters/limitParam'
+      responses:
+        '200':
+          description: A single page of the user's lists
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ListPage'
+        '404':
+          description: No user exists with this id.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+              example:
+                error:
+                  code: USER_NOT_FOUND
+                  message: This user does not exist.
+        default:
+          $ref: '#/components/responses/GeneralError'
+  /movies:
+    get:
+      summary: Browse, search, filter and sort movies
+      tags:
+        - Movie
+      parameters:
+        - name: q
+          in: query
+          description: Text to look for in the title (FR-6).
+          required: false
+          schema:
+            type: string
+        - name: genre
+          in: query
+          description: Keeps only the movies carrying this genre (FR-6).
+          required: false
+          schema:
+            type: string
+        - name: year
+          in: query
+          description: Keeps only the movies released that year (FR-6).
+          required: false
+          schema:
+            type: integer
+        - name: minRating
+          in: query
+          description: >-
+            Keeps only the movies whose average rating reaches this value
+            (FR-6). Movies without reviews are excluded.
+          required: false
+          schema:
+            type: number
+            minimum: 0.5
+            maximum: 5
+        - name: sort
+          in: query
+          description: The field the movies are sorted by (FR-7). Movies without reviews come last when sorting by averageRating.
+          required: false
+          schema:
+            type: string
+            enum:
+              - title
+              - year
+              - averageRating
+            default: title
+        - name: order
+          in: query
+          description: The sort direction, ascending or descending (FR-7).
+          required: false
+          schema:
+            type: string
+            enum:
+              - asc
+              - desc
+            default: asc
+        - $ref: '#/components/parameters/pageParam'
+        - $ref: '#/components/parameters/limitParam'
+      responses:
+        '200':
+          description: A single page of movies (FR-5)
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/MoviePage'
+        '400':
+          description: A query parameter is invalid, for instance limit=500 or sort=rating.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+              example:
+                error:
+                  code: VALIDATION_ERROR
+                  message: limit cannot exceed 100.
+        default:
+          $ref: '#/components/responses/GeneralError'
+    post:
+      summary: Add a movie to the catalog
+      description: Movie creation is reserved to admins (FR-9).
+      tags:
+        - Movie
+      security:
+        - bearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/MovieInput'
+      responses:
+        '201':
+          description: The movie is created and returned, with averageRating set to null and reviewCount to 0
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Movie'
+        '400':
+          description: The request body is invalid.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+              example:
+                error:
+                  code: VALIDATION_ERROR
+                  message: title is missing.
+        '401':
+          description: The token is absent, invalid or expired.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+              example:
+                error:
+                  code: UNAUTHORIZED
+                  message: The token is absent, invalid or expired.
+        '403':
+          description: The client is authenticated but has no admin role (NFR-3).
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+              example:
+                error:
+                  code: FORBIDDEN
+                  message: This action is reserved to admins.
+        default:
+          $ref: '#/components/responses/GeneralError'
+  /movies/{id}:
+    get:
+      summary: Fetch a single movie, with its average rating and review count
+      tags:
+        - Movie
+      parameters:
+        - $ref: '#/components/parameters/Movie_id'
+      responses:
+        '200':
+          description: The requested movie is returned (FR-8)
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Movie'
+        '404':
+          description: No movie exists with this id.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+              example:
+                error:
+                  code: MOVIE_NOT_FOUND
+                  message: This movie does not exist.
+        default:
+          $ref: '#/components/responses/GeneralError'
+    put:
+      summary: Replace a movie
+      description: Only admins may update a movie. The full movie is sent and overwrites the stored one (FR-9).
+      tags:
+        - Movie
+      security:
+        - bearerAuth: []
+      parameters:
+        - $ref: '#/components/parameters/Movie_id'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/MovieInput'
+      responses:
+        '200':
+          description: The movie is returned with the changes applied
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Movie'
+        '400':
+          description: The request body is invalid.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+              example:
+                error:
+                  code: VALIDATION_ERROR
+                  message: year must be a whole number.
+        '401':
+          description: The token is absent, invalid or expired.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+              example:
+                error:
+                  code: UNAUTHORIZED
+                  message: The token is absent, invalid or expired.
+        '403':
+          description: The client is authenticated but has no admin role (NFR-3).
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+              example:
+                error:
+                  code: FORBIDDEN
+                  message: This action is reserved to admins.
+        '404':
+          description: No movie exists with this id.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+              example:
+                error:
+                  code: MOVIE_NOT_FOUND
+                  message: This movie does not exist.
+        default:
+          $ref: '#/components/responses/GeneralError'
+    delete:
+      summary: Remove a movie
+      description: Only admins may delete a movie. Its reviews are removed, and it vanishes from every list (FR-9).
+      tags:
+        - Movie
+      security:
+        - bearerAuth: []
+      parameters:
+        - $ref: '#/components/parameters/Movie_id'
+      responses:
+        '204':
+          description: The movie has been deleted
+        '401':
+          description: The token is absent, invalid or expired.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+              example:
+                error:
+                  code: UNAUTHORIZED
+                  message: The token is absent, invalid or expired.
+        '403':
+          description: The client is authenticated but has no admin role (NFR-3).
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+              example:
+                error:
+                  code: FORBIDDEN
+                  message: This action is reserved to admins.
+        '404':
+          description: No movie exists with this id.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+              example:
+                error:
+                  code: MOVIE_NOT_FOUND
+                  message: This movie does not exist.
+        default:
+          $ref: '#/components/responses/GeneralError'
+  /movies/{id}/reviews:
+    get:
+      summary: Browse the reviews of a movie
+      tags:
+        - Movie
+        - Review
+      parameters:
+        - $ref: '#/components/parameters/Movie_id'
+        - $ref: '#/components/parameters/pageParam'
+        - $ref: '#/components/parameters/limitParam'
+      responses:
+        '200':
+          description: A single page of the movie's reviews, newest first (FR-10)
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ReviewPage'
+        '404':
+          description: No movie exists with this id.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+              example:
+                error:
+                  code: MOVIE_NOT_FOUND
+                  message: This movie does not exist.
+        default:
+          $ref: '#/components/responses/GeneralError'
+    post:
+      summary: Post a review of a movie
+      description: Each user can review a given movie at most once (BR-1).
+      tags:
+        - Movie
+        - Review
+      security:
+        - bearerAuth: []
+      parameters:
+        - $ref: '#/components/parameters/Movie_id'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ReviewInput'
+      responses:
+        '201':
+          description: The review has been created and is returned (FR-11)
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Review'
+        '400':
+          description: The body is invalid, for instance a rating of 7 or 3.7.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+              example:
+                error:
+                  code: VALIDATION_ERROR
+                  message: rating must be a value from 0.5 to 5, in 0.5 steps.
+        '401':
+          description: The token is absent, invalid or expired.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+              example:
+                error:
+                  code: UNAUTHORIZED
+                  message: The token is absent, invalid or expired.
+        '404':
+          description: No movie exists with this id.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+              example:
+                error:
+                  code: MOVIE_NOT_FOUND
+                  message: This movie does not exist.
+        '409':
+          description: This user has already written a review for this movie (BR-1).
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+              example:
+                error:
+                  code: REVIEW_ALREADY_EXISTS
+                  message: You have already written a review for this movie.
+        default:
+          $ref: '#/components/responses/GeneralError'
+  /reviews/{id}:
+    get:
+      summary: Fetch a single review
+      tags:
+        - Review
+      parameters:
+        - $ref: '#/components/parameters/Review_id'
+      responses:
+        '200':
+          description: The requested review is returned
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Review'
+        '404':
+          description: No review exists with this id.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+              example:
+                error:
+                  code: REVIEW_NOT_FOUND
+                  message: This review does not exist.
+        default:
+          $ref: '#/components/responses/GeneralError'
+    patch:
+      summary: Edit a review
+      description: Only the author may edit a review (FR-12, BR-2). Only the fields that need updating are sent.
+      tags:
+        - Review
+      security:
+        - bearerAuth: []
+      parameters:
+        - $ref: '#/components/parameters/Review_id'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ReviewUpdate'
+      responses:
+        '200':
+          description: The review is returned with the changes applied
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Review'
+        '400':
+          description: The body is invalid, for instance a rating of 7.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+              example:
+                error:
+                  code: VALIDATION_ERROR
+                  message: rating must be a value from 0.5 to 5, in 0.5 steps.
+        '401':
+          description: The token is absent, invalid or expired.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+              example:
+                error:
+                  code: UNAUTHORIZED
+                  message: The token is absent, invalid or expired.
+        '403':
+          description: The review belongs to a different user (BR-2).
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+              example:
+                error:
+                  code: FORBIDDEN
+                  message: Only the review's author may edit it.
+        '404':
+          description: No review exists with this id.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+              example:
+                error:
+                  code: REVIEW_NOT_FOUND
+                  message: This review does not exist.
+        default:
+          $ref: '#/components/responses/GeneralError'
+    delete:
+      summary: Remove a review
+      description: The review's author or an admin may delete it (FR-12, FR-14).
+      tags:
+        - Review
+      security:
+        - bearerAuth: []
+      parameters:
+        - $ref: '#/components/parameters/Review_id'
+      responses:
+        '204':
+          description: The review has been deleted
+        '401':
+          description: The token is absent, invalid or expired.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+              example:
+                error:
+                  code: UNAUTHORIZED
+                  message: The token is absent, invalid or expired.
+        '403':
+          description: The client is neither the review's author nor an admin (BR-2).
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+              example:
+                error:
+                  code: FORBIDDEN
+                  message: Only the review's author or an admin may delete it.
+        '404':
+          description: No review exists with this id.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+              example:
+                error:
+                  code: REVIEW_NOT_FOUND
+                  message: This review does not exist.
+        default:
+          $ref: '#/components/responses/GeneralError'
+  /lists:
+    get:
+      summary: Explore the public lists
+      tags:
+        - List
+      parameters:
+        - $ref: '#/components/parameters/pageParam'
+        - $ref: '#/components/parameters/limitParam'
+      responses:
+        '200':
+          description: A single page of public lists (FR-18)
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ListPage'
+        '400':
+          description: A query parameter is invalid, for instance page=0.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+              example:
+                error:
+                  code: VALIDATION_ERROR
+                  message: page must be 1 or greater.
+        default:
+          $ref: '#/components/responses/GeneralError'
+    post:
+      summary: Create a new list
+      tags:
+        - List
+      security:
+        - bearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ListInput'
+      responses:
+        '201':
+          description: The list is created and returned, still without movies (FR-15)
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/List'
+        '400':
+          description: The body is invalid, for instance a missing name.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+              example:
+                error:
+                  code: VALIDATION_ERROR
+                  message: name is missing.
+        '401':
+          description: The token is absent, invalid or expired.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+              example:
+                error:
+                  code: UNAUTHORIZED
+                  message: The token is absent, invalid or expired.
+        default:
+          $ref: '#/components/responses/GeneralError'
+  /lists/{id}:
+    get:
+      summary: Fetch a single list with its movies
+      description: >-
+        Anyone can read a public list. A private list is open only to its
+        owner, who authenticates with their token (FR-19).
+      tags:
+        - List
+      security:
+        - {}
+        - bearerAuth: []
+      parameters:
+        - $ref: '#/components/parameters/List_id'
+      responses:
+        '200':
+          description: The requested list is returned with its movies
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/List'
+        '404':
+          description: >-
+            No list exists with this id, or the list is private and the client
+            is not its owner, in which case its existence stays hidden (BR-3).
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+              example:
+                error:
+                  code: LIST_NOT_FOUND
+                  message: This list does not exist.
+        default:
+          $ref: '#/components/responses/GeneralError'
+    patch:
+      summary: Edit a list
+      description: Only the owner may edit a list (FR-16, BR-2). Only the fields that need updating are sent.
+      tags:
+        - List
+      security:
+        - bearerAuth: []
+      parameters:
+        - $ref: '#/components/parameters/List_id'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ListUpdate'
+      responses:
+        '200':
+          description: The list is returned with the changes applied, movies included
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/List'
+        '401':
+          description: The token is absent, invalid or expired.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+              example:
+                error:
+                  code: UNAUTHORIZED
+                  message: The token is absent, invalid or expired.
+        '403':
+          description: The list is public but belongs to a different user (BR-2).
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+              example:
+                error:
+                  code: FORBIDDEN
+                  message: Only the list's owner may edit it.
+        '404':
+          description: No list exists with this id, or the list is private and belongs to a different user (BR-3).
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+              example:
+                error:
+                  code: LIST_NOT_FOUND
+                  message: This list does not exist.
+        default:
+          $ref: '#/components/responses/GeneralError'
+    delete:
+      summary: Remove a list
+      description: The list's owner or an admin may delete it (FR-16, FR-21).
+      tags:
+        - List
+      security:
+        - bearerAuth: []
+      parameters:
+        - $ref: '#/components/parameters/List_id'
+      responses:
+        '204':
+          description: The list has been deleted
+        '401':
+          description: The token is absent, invalid or expired.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+              example:
+                error:
+                  code: UNAUTHORIZED
+                  message: The token is absent, invalid or expired.
+        '403':
+          description: The list is public, yet the client is neither its owner nor an admin (BR-2).
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+              example:
+                error:
+                  code: FORBIDDEN
+                  message: Only the list's owner or an admin may delete it.
+        '404':
+          description: No list exists with this id, or the list is private and the client is neither its owner nor an admin (BR-3).
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+              example:
+                error:
+                  code: LIST_NOT_FOUND
+                  message: This list does not exist.
+        default:
+          $ref: '#/components/responses/GeneralError'
+  /lists/{id}/movies/{movieId}:
+    put:
+      summary: Insert a movie into a list
+      description: Only the owner may add movies to a list (FR-17, BR-2). The new movie goes at the end of the list.
+      tags:
+        - List
+        - Movie
+      security:
+        - bearerAuth: []
+      parameters:
+        - $ref: '#/components/parameters/List_id'
+        - $ref: '#/components/parameters/List_movieId'
+      responses:
+        '201':
+          description: The movie has been added, and the list is returned with its movies
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/List'
+        '401':
+          description: The token is absent, invalid or expired.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+              example:
+                error:
+                  code: UNAUTHORIZED
+                  message: The token is absent, invalid or expired.
+        '403':
+          description: The list is public but belongs to a different user (BR-2).
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+              example:
+                error:
+                  code: FORBIDDEN
+                  message: Only the list's owner may change it.
+        '404':
+          description: >-
+            No list exists with this id, the list is private and belongs to a
+            different user (BR-3), or no movie has this movieId.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+              examples:
+                listNotFound:
+                  summary: No list exists with this id, or it is another user's private list
+                  value:
+                    error:
+                      code: LIST_NOT_FOUND
+                      message: This list does not exist.
+                movieNotFound:
+                  summary: No movie exists with this movieId
+                  value:
+                    error:
+                      code: MOVIE_NOT_FOUND
+                      message: This movie does not exist.
+        '409':
+          description: The movie is already part of the list (BR-5).
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+              example:
+                error:
+                  code: MOVIE_ALREADY_IN_LIST
+                  message: The list already contains this movie.
+        default:
+          $ref: '#/components/responses/GeneralError'
+    delete:
+      summary: Take a movie out of a list
+      description: Only the owner may take movies out of a list (FR-17, BR-2).
+      tags:
+        - List
+        - Movie
+      security:
+        - bearerAuth: []
+      parameters:
+        - $ref: '#/components/parameters/List_id'
+        - $ref: '#/components/parameters/List_movieId'
+      responses:
+        '204':
+          description: The movie has been taken out of the list
+        '401':
+          description: The token is absent, invalid or expired.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+              example:
+                error:
+                  code: UNAUTHORIZED
+                  message: The token is absent, invalid or expired.
+        '403':
+          description: The list is public but belongs to a different user (BR-2).
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+              example:
+                error:
+                  code: FORBIDDEN
+                  message: Only the list's owner may change it.
+        '404':
+          description: >-
+            No list exists with this id, the list is private and belongs to a
+            different user (BR-3), or the movie is not in the list.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+              examples:
+                listNotFound:
+                  summary: No list exists with this id, or it is another user's private list
+                  value:
+                    error:
+                      code: LIST_NOT_FOUND
+                      message: This list does not exist.
+                movieNotInList:
+                  summary: The movie is absent from the list
+                  value:
+                    error:
+                      code: MOVIE_NOT_IN_LIST
+                      message: The list does not contain this movie.
+        default:
+          $ref: '#/components/responses/GeneralError'
