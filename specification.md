@@ -229,7 +229,7 @@ classDiagram
 - **NFR-10 Pagination**: the query parameters `page` (default 1) and `limit` (default 20, maximum 100). Paginated responses take the shape `{ "data": [...], "page": 1, "limit": 20, "total": 134 }`.
 - **NFR-11 Error format**: every error responds with `{ "error": { "code": "REVIEW_ALREADY_EXISTS", "message": "..." } }` and the applicable HTTP status. Unexpected failures produce `500` with the code `INTERNAL_ERROR`.
 - **NFR-12 Versioning**: every route carries the `/api/v1` prefix, apart from `/health`.
-- **NFR-13 Consistency**: the server provides the routes declared in `openapi/spec.yaml`, and known gaps are tracked in `docs/TECHNICAL_DEBT.md`.
+- **NFR-13 Consistency**: the server provides the routes declared in `openapi/openapi.yaml`, and known gaps are tracked in `docs/TECHNICAL_DEBT.md`.
 
 ### 6.4 Quality and maintainability
 

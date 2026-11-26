@@ -40,12 +40,6 @@ export function createApp() {
         max: Number.parseInt(process.env.RATE_LIMIT_AUTH ?? '10'),
         standardHeaders: true,
         legacyHeaders: false,
-        message: {
-          error: {
-            code: 'TOO_MANY_REQUESTS',
-            message: 'Too many requests, please try again later.',
-          },
-        },
       })
     );
 
@@ -56,12 +50,6 @@ export function createApp() {
         max: Number.parseInt(process.env.RATE_LIMIT_GENERAL ?? '300'),
         standardHeaders: true,
         legacyHeaders: false,
-        message: {
-          error: {
-            code: 'TOO_MANY_REQUESTS',
-            message: 'Too many requests, please try again later.',
-          },
-        },
       })
     );
   }
